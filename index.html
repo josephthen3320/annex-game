@@ -12,55 +12,179 @@
 <meta name="theme-color" content="#101714" />
 <style>
   :root {
-    --bg: #0b1120;
-    --panel: #16213b;
-    --panel-2: #1e293b;
-    --line: #334155;
-    --text: #e2e8f0;
-    --muted: #94a3b8;
+    color-scheme: dark;
+    --bg: #101714;
+    --panel: #19211d;
+    --panel-2: #29342d;
+    --panel-3: #2f3c34;
+    --line: #3b473e;
+    --text: #eff2de;
+    --muted: #b0bbaa;
     --ok: #22c55e;
     --bad: #ef4444;
-    --accent: #38bdf8;
-    --gold: #fbbf24;
+    --accent: #d2fa69;
+    --accent-ink: #172117;
+    --gold: #ffd373;
+    --map-bg: #0d1412;
+    --overlay: rgba(25,33,29,.97);
+    --overlay-line: #4c5a50;
+    --neutral: #5f7357;
+    --code-bg: #0f1712;
+    --code-ink: #d9e7c4;
+    --chart-bg: rgba(0,0,0,.18);
+    --chart-line: #313d36;
+    --chart-axis: #4a574e;
+    --toast-bg: #0f172a;
+    --toast-ink: #f2f4ec;
+    --toast-urgent: #2a0f0f;
+    --raise: rgba(255,255,255,.04);
+    --raise-2: rgba(255,255,255,.06);
+    --ferry: rgba(190,225,240,.5);
+  }
+  /* Six palettes: three dark (forest, ocean, ember) and three light
+     (parchment, daylight, mint). Forest is the default in :root. */
+  html[data-theme="ocean"] {
+    color-scheme: dark;
+    --bg: #0a111e; --panel: #111c2d; --panel-2: #1b2a41; --panel-3: #22344e;
+    --line: #2e4058; --text: #e6eef8; --muted: #9fb2c8;
+    --ok: #34d399; --bad: #f87171;
+    --accent: #7dd3fc; --accent-ink: #061a24; --gold: #fcd34d;
+    --map-bg: #071019; --overlay: rgba(17,28,45,.97); --overlay-line: #3b5170;
+    --neutral: #40566b; --code-bg: #0b1522; --code-ink: #cfe3f5;
+    --chart-bg: rgba(0,0,0,.2); --chart-line: #263750; --chart-axis: #3a4f6a;
+    --toast-bg: #08111f; --toast-urgent: #2a0f14; --ferry: rgba(200,215,235,.45);
+  }
+  html[data-theme="ember"] {
+    color-scheme: dark;
+    --bg: #17110e; --panel: #211916; --panel-2: #2f2420; --panel-3: #3a2c26;
+    --line: #4a382f; --text: #f6e9dd; --muted: #c7b1a1;
+    --ok: #4ade80; --bad: #f87171;
+    --accent: #ffb070; --accent-ink: #291306; --gold: #ffd373;
+    --map-bg: #120d0b; --overlay: rgba(33,25,22,.97); --overlay-line: #5d463a;
+    --neutral: #6b5245; --code-bg: #150f0d; --code-ink: #f0dccb;
+    --chart-bg: rgba(0,0,0,.22); --chart-line: #3d2f27; --chart-axis: #5a463a;
+    --toast-bg: #1d120c; --toast-urgent: #321111; --ferry: rgba(235,205,190,.4);
+  }
+  html[data-theme="parchment"] {
+    color-scheme: light;
+    --bg: #f2ecdc; --panel: #fbf7ec; --panel-2: #e9e0cc; --panel-3: #e2d8c2;
+    --line: #d3c7ae; --text: #2d2a22; --muted: #6d6653;
+    --ok: #15803d; --bad: #dc2626;
+    --accent: #4d7c0f; --accent-ink: #f7ffe9; --gold: #a16207;
+    --map-bg: #e4dbc6; --overlay: rgba(251,247,236,.97); --overlay-line: #c8bca2;
+    --neutral: #96907a; --code-bg: #ece4d2; --code-ink: #3b3527;
+    --chart-bg: rgba(0,0,0,.05); --chart-line: #d9d1bd; --chart-axis: #b4a98e;
+    --toast-bg: #2d2a22; --toast-urgent: #4a1616; --ferry: rgba(70,100,120,.4);
+    --raise: rgba(0,0,0,.035); --raise-2: rgba(0,0,0,.06);
+  }
+  html[data-theme="daylight"] {
+    color-scheme: light;
+    --bg: #edf2f8; --panel: #ffffff; --panel-2: #e3eaf3; --panel-3: #d8e1ec;
+    --line: #c7d2e0; --text: #1a2430; --muted: #59697b;
+    --ok: #15803d; --bad: #dc2626;
+    --accent: #0b6bcb; --accent-ink: #f4f9ff; --gold: #a16207;
+    --map-bg: #dee6ef; --overlay: rgba(255,255,255,.97); --overlay-line: #b7c4d4;
+    --neutral: #8d9aa9; --code-bg: #edf2f8; --code-ink: #24303d;
+    --chart-bg: rgba(0,0,0,.04); --chart-line: #d4dde8; --chart-axis: #a9b6c6;
+    --toast-bg: #1a2430; --toast-urgent: #451414; --ferry: rgba(70,100,120,.4);
+    --raise: rgba(0,0,0,.035); --raise-2: rgba(0,0,0,.06);
+  }
+  html[data-theme="mint"] {
+    color-scheme: light;
+    --bg: #e9f4ed; --panel: #ffffff; --panel-2: #ddefe4; --panel-3: #d2e7db;
+    --line: #c0d8ca; --text: #15231b; --muted: #4d6858;
+    --ok: #15803d; --bad: #dc2626;
+    --accent: #0f766e; --accent-ink: #f0fffa; --gold: #a16207;
+    --map-bg: #dae8df; --overlay: rgba(255,255,255,.97); --overlay-line: #b2cdbe;
+    --neutral: #86a291; --code-bg: #ebf5ef; --code-ink: #21352a;
+    --chart-bg: rgba(0,0,0,.04); --chart-line: #cfe0d5; --chart-axis: #a4bdab;
+    --toast-bg: #15231b; --toast-urgent: #451414; --ferry: rgba(70,100,120,.4);
+    --raise: rgba(0,0,0,.035); --raise-2: rgba(0,0,0,.06);
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
   body {
     margin: 0;
-    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    background: radial-gradient(1200px 600px at 70% -10%, #1e3a5f 0%, var(--bg) 60%);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg);
     color: var(--text);
-    min-height: 100%;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   }
+
+  /* One-row chrome: brand and connection state only, so the board owns the screen. */
   header {
-    display: flex; align-items: center; gap: 12px;
-    padding: 14px 20px;
+    flex: 0 0 auto;
+    display: flex; align-items: center; gap: 8px;
+    height: 34px; padding: 0 12px;
+    background: var(--panel);
     border-bottom: 1px solid var(--line);
-    background: rgba(11, 17, 32, .7);
-    backdrop-filter: blur(6px);
-    position: sticky; top: 0; z-index: 10;
   }
-  header h1 { font-size: 17px; margin: 0; letter-spacing: .3px; }
-  header .sub { color: var(--muted); font-size: 12px; }
-  .dot {
-    width: 9px; height: 9px; border-radius: 50%;
-    background: var(--bad); margin-left: auto;
-    box-shadow: 0 0 8px currentColor; color: var(--bad);
-    transition: background .2s, color .2s;
+  header h1 { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -.2px; }
+  .mark {
+    display: inline-grid; place-items: center;
+    width: 18px; height: 18px; border-radius: 4px;
+    background: var(--accent); color: var(--accent-ink);
+    font-size: 12px; font-weight: 400;
   }
-  .dot.online { background: var(--ok); color: var(--ok); }
+  .suffix { color: var(--accent); font-weight: 400; }
+  .connection { margin-left: auto; display: flex; align-items: center; gap: 6px; font: 11px Consolas, monospace; color: var(--muted); }
+  .theme-pick {
+    flex: 0 0 auto;
+    height: 22px; padding: 0 4px;
+    background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--line); border-radius: 6px;
+    font: 11px Consolas, monospace; cursor: pointer;
+  }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--bad); transition: background .2s; }
+  .dot.online { background: var(--ok); }
 
   main {
-    display: flex; gap: 18px; padding: 18px;
-    align-items: flex-start; flex-wrap: wrap;
+    flex: 1 1 auto; min-height: 0;
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 10px 10px 16px;
   }
-  .board-wrap { flex: 1 1 480px; min-width: 300px; }
-  aside { flex: 0 1 360px; min-width: 280px; display: flex; flex-direction: column; gap: 14px; }
-
+  .board-wrap {
+    flex: 1 1 auto;
+    display: flex; flex-direction: column;
+    min-width: 0; min-height: 0;
+    border: 1px solid var(--line); border-radius: 12px;
+    background: var(--panel); overflow: hidden;
+  }
+  /* Play surface: only the board and its feedback, no decorative layers. */
+  .map-field {
+    position: relative; flex: 1 1 auto; min-height: 0;
+    padding: 8px;
+    display: grid; place-items: center;
+    background: var(--map-bg);
+  }
+  .map-inner { position: relative; line-height: 0; max-width: 100%; max-height: 100%; transition: filter .3s ease; }
+  /* Students who have not joined yet see the board through a blur. */
+  body:not(.joined) .map-inner { filter: blur(6px); }
   #grid {
     position: relative;
     width: 100%;
+    max-width: 100%; max-height: 100%;
     aspect-ratio: var(--cols, 10) / var(--rows, 10);
+  }
+
+  /* Command post: a floating card over the board; below 900px it becomes a
+     bottom sheet (see the media query at the end of the stylesheet). */
+  #assessment {
+    position: absolute; top: 12px; right: 12px; z-index: 32;
+    width: clamp(300px, 36%, 430px);
+    max-height: calc(100% - 24px); overflow: auto;
+    background: var(--overlay); border-color: var(--overlay-line);
+    box-shadow: 0 18px 44px rgba(0,0,0,.55);
+    backdrop-filter: blur(6px);
+  }
+  /* Join sits centred over the locked board until the student is in. */
+  .join-box {
+    position: absolute; inset: 12px; margin: auto;
+    width: min(400px, calc(100% - 24px)); height: max-content;
+    max-height: calc(100% - 24px); overflow: auto; z-index: 35;
+    box-shadow: 0 18px 44px rgba(0,0,0,.55);
   }
   /* Glow filters live on the wrapper: a clip-path would otherwise cut away
      the tile's own drop-shadow, so the wrapper carries position + filter and
@@ -79,7 +203,7 @@
     border: 0;
     border-radius: 0;
     aspect-ratio: auto;
-    background: #5f7357;
+    background: var(--neutral);
     background-image: linear-gradient(135deg, rgba(255,255,255,.08), transparent 48%);
     cursor: default;
     font-size: 0;
@@ -137,13 +261,13 @@
   /* Label type is sized from the rendered cell (--cell is set in JS) so the
      board scales with the viewport. Names use a single size for every
      territory, however large or small its region is. */
-  .label-icons { display: flex; align-items: center; gap: 3px; font-size: clamp(11px, calc(var(--cell, 52px) * .34), 30px); min-height: 1em; }
-  .capital-icon { color: #17210f; background: #ffd373; border-radius: 3px; padding: 0 4px; font-family: Barlow, sans-serif; font-weight: 700; line-height: 1.3; font-size: clamp(10px, calc(var(--cell, 52px) * .3), 27px); box-shadow: 0 1px 2px rgba(0,0,0,.4); }
-  .star-icon { color: #ffe193; text-shadow: 0 1px 2px #332d16; font-size: clamp(11px, calc(var(--cell, 52px) * .34), 30px); }
-  .fort-mark { color: #e9f2ff; font-family: Consolas, monospace; font-weight: 700; line-height: 1; letter-spacing: .5px; font-size: clamp(10px, calc(var(--cell, 52px) * .3), 26px); text-shadow: 0 1px 2px rgba(0,0,0,.7); }
-  .label-name { color: #fff; font-family: Barlow, sans-serif; font-weight: 700; line-height: 1.15; letter-spacing: .2px; font-size: clamp(9px, calc(var(--cell, 52px) * .27), 24px); text-shadow: 0 1px 2px rgba(0,0,0,.85), 0 0 8px rgba(0,0,0,.35); }
-  .label-tier { color: #dfe9d4; font-family: Consolas, monospace; font-weight: 600; line-height: 1.3; font-size: clamp(6.5px, calc(var(--cell, 52px) * .15), 12px); letter-spacing: .08em; text-shadow: 0 1px 2px rgba(0,0,0,.8); opacity: .85; }
-  .label-value { color: #ffe193; font-family: Consolas, monospace; font-weight: 700; line-height: 1.25; font-size: clamp(8px, calc(var(--cell, 52px) * .25), 24px); text-shadow: 0 1px 2px rgba(0,0,0,.8); }
+  .label-icons { display: flex; align-items: center; gap: 3px; font-size: clamp(11px, calc(var(--cell, 52px) * .34), 34px); min-height: 1em; }
+  .capital-icon { color: #17210f; background: #ffd373; border-radius: 3px; padding: 0 4px; font-weight: 700; line-height: 1.3; font-size: clamp(10px, calc(var(--cell, 52px) * .3), 30px); box-shadow: 0 1px 2px rgba(0,0,0,.4); }
+  .star-icon { color: #ffe193; text-shadow: 0 1px 2px #332d16; font-size: clamp(11px, calc(var(--cell, 52px) * .34), 34px); }
+  .fort-mark { color: #e9f2ff; font-family: Consolas, monospace; font-weight: 700; line-height: 1; letter-spacing: .5px; font-size: clamp(10px, calc(var(--cell, 52px) * .3), 28px); text-shadow: 0 1px 2px rgba(0,0,0,.7); }
+  .label-name { color: #fff; font-weight: 700; line-height: 1.15; letter-spacing: .2px; font-size: clamp(9px, calc(var(--cell, 52px) * .27), 28px); text-shadow: 0 1px 2px rgba(0,0,0,.85), 0 0 8px rgba(0,0,0,.35); }
+  .label-tier { color: #dfe9d4; font-family: Consolas, monospace; font-weight: 600; line-height: 1.3; font-size: clamp(6.5px, calc(var(--cell, 52px) * .15), 14px); letter-spacing: .08em; text-shadow: 0 1px 2px rgba(0,0,0,.8); opacity: .85; }
+  .label-value { color: #ffe193; font-family: Consolas, monospace; font-weight: 700; line-height: 1.25; font-size: clamp(8px, calc(var(--cell, 52px) * .25), 26px); text-shadow: 0 1px 2px rgba(0,0,0,.8); }
   .dmg-float {
     position: absolute; z-index: 5;
     transform: translate(-50%, -50%);
@@ -151,7 +275,7 @@
     font-family: Consolas, monospace;
     font-weight: 700;
     line-height: 1;
-    font-size: clamp(14px, calc(var(--cell, 52px) * .34), 32px);
+    font-size: clamp(14px, calc(var(--cell, 52px) * .34), 36px);
     text-shadow: 0 2px 5px rgba(0,0,0,.9), 0 0 14px rgba(239,68,68,.95);
     pointer-events: none;
     animation: dmgFloat 1.4s ease-out forwards;
@@ -162,23 +286,26 @@
     100% { opacity: 0; transform: translate(-50%, -130%) scale(1); }
   }
   .ferry-lines { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
-  .ferry-lines path { fill: none; stroke: rgba(190, 225, 240, .5); stroke-width: .16; stroke-dasharray: .45 .4; stroke-linecap: round; }
+  .ferry-lines path { fill: none; stroke: var(--ferry); stroke-width: .16; stroke-dasharray: .45 .4; stroke-linecap: round; }
 
   .card {
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 14px;
-    padding: 16px;
+    border-radius: 10px;
+    padding: 12px 14px;
   }
   .card h2 {
-    margin: 0 0 10px; font-size: 12px; letter-spacing: 1.2px;
+    margin: 0; font-size: 11px; letter-spacing: .1em;
     text-transform: uppercase; color: var(--muted); font-weight: 600;
   }
+  .section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .command-meta { color: var(--accent); font: 12px Consolas, monospace; }
+  .map-size { font: 11px Consolas, monospace; color: var(--muted); white-space: nowrap; }
 
   #timerTrack {
-    height: 4px; background: var(--line);
+    height: 3px; background: var(--line);
     border-radius: 2px; overflow: hidden;
-    margin-bottom: 12px; opacity: 0;
+    margin-bottom: 8px; opacity: 0;
     transition: opacity .2s;
   }
   #timerTrack.active { opacity: 1; }
@@ -188,39 +315,40 @@
     transform-origin: left center;
   }
 
-  .q-text { font-size: 15px; line-height: 1.45; margin-bottom: 12px; white-space: pre-wrap; }
+  .q-text { font-size: 14px; line-height: 1.45; margin-bottom: 10px; white-space: pre-wrap; }
   /* Category the drawn question came from; the game master can narrow play. */
   .q-topic {
     align-self: flex-start; margin-bottom: 2px;
     padding: 2px 9px; border-radius: 999px;
-    border: 1px solid rgba(210,250,105,.35); background: rgba(210,250,105,.08);
-    color: var(--accent); font-size: 11px; letter-spacing: .05em; text-transform: uppercase;
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
+    color: var(--accent); font-size: 10px; letter-spacing: .05em; text-transform: uppercase;
   }
-  .options { display: flex; flex-direction: column; gap: 8px; }
+  .options { display: flex; flex-direction: column; gap: 6px; }
   .option {
     text-align: left;
-    padding: 10px 12px;
-    border-radius: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
     background: var(--panel-2);
     border: 1px solid var(--line);
     color: var(--text);
-    font-size: 14px;
+    font-size: 13.5px;
     cursor: pointer;
     transition: background .12s, border-color .12s, transform .08s;
   }
-  .option:hover:not(:disabled) { background: #27374f; border-color: #475569; }
+  .option:hover:not(:disabled) { background: var(--panel-3); border-color: var(--overlay-line); }
   .option:active:not(:disabled) { transform: scale(.99); }
   .option:disabled { cursor: default; opacity: .75; }
   .option.correct { background: rgba(34,197,94,.18); border-color: var(--ok); opacity: 1; }
   .option.wrong   { background: rgba(239,68,68,.18); border-color: var(--bad); opacity: 1; }
 
-  #status-line { margin-top: 12px; font-size: 13px; color: var(--muted); min-height: 18px; }
+  #status-line { margin-top: 8px; font-size: 12px; color: var(--muted); min-height: 16px; }
   #status-line.good { color: var(--ok); }
   #status-line.bad  { color: var(--bad); }
 
-  .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .badges { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
   .badge {
-    font-size: 11px; padding: 3px 8px; border-radius: 999px;
+    font-size: 10px; padding: 2px 7px; border-radius: 999px;
     background: rgba(251,191,36,.15);
     border: 1px solid rgba(251,191,36,.45);
     color: var(--gold);
@@ -228,44 +356,57 @@
   .badge.fast  { background: rgba(56,189,248,.15); border-color: rgba(56,189,248,.5); color: var(--accent); }
   .badge.fire  { background: rgba(248,113,113,.15); border-color: rgba(248,113,113,.5); color: #fca5a5; }
   .badge.sniper { background: rgba(168,85,247,.15); border-color: rgba(168,85,247,.5); color: #c4b5fd; }
+  /* Warm badge tones need deeper ink on the light palettes. */
+  html:is([data-theme="parchment"], [data-theme="daylight"], [data-theme="mint"]) .badge.fire,
+  html:is([data-theme="parchment"], [data-theme="daylight"], [data-theme="mint"]) .streak { color: #b91c1c; }
+  html:is([data-theme="parchment"], [data-theme="daylight"], [data-theme="mint"]) .badge.sniper { color: #7e22ce; }
 
   .explanation {
-    margin-top: 10px; font-size: 13px; color: var(--muted);
+    margin-top: 8px; font-size: 12px; color: var(--muted);
     border-left: 3px solid var(--line); padding-left: 10px;
   }
 
   .player {
-    display: flex; align-items: center; gap: 9px;
-    padding: 6px 0; font-size: 14px;
+    display: flex; align-items: center; gap: 8px;
+    padding: 5px 6px; font-size: 13px; min-width: 0;
   }
-  .swatch { width: 13px; height: 13px; border-radius: 4px; flex: 0 0 auto; }
+  .player.me { background: color-mix(in srgb, var(--accent) 7%, transparent); border-radius: 6px; }
+  .player .rank {
+    flex: 0 0 26px; text-align: right;
+    font: 700 10px Consolas, monospace; color: var(--muted);
+  }
+  .player.top .rank { color: var(--gold); }
+  .player.team { flex-wrap: wrap; row-gap: 2px; }
+  .player .team-members {
+    flex-basis: 100%; padding-left: 34px;
+    font-size: 10.5px; color: var(--muted); line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  .swatch { width: 12px; height: 12px; border-radius: 3px; flex: 0 0 auto; }
   .pname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .streak {
-    font-size: 11px; color: #fca5a5; min-width: 0;
+    font-size: 10px; color: #fca5a5; min-width: 0;
     white-space: nowrap; overflow: hidden;
   }
   .score {
     margin-left: auto; color: var(--muted);
     font-variant-numeric: tabular-nums;
-    display: inline-block; transition: color .4s, transform .4s;
   }
-  .score.up   { color: var(--ok); transform: scale(1.25); }
-  .score.down { color: var(--bad); transform: scale(1.25); }
-  .score .obj { color: var(--gold); font-size: 11px; margin-left: 4px; }
+  .score .obj { color: var(--gold); font-size: 10px; margin-left: 4px; }
   .player.me .pname { font-weight: 700; }
 
   #toast {
-    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
-    background: #0f172a; border: 1px solid var(--line);
-    padding: 10px 18px; border-radius: 999px; font-size: 13px;
+    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(20px);
+    background: var(--toast-bg); color: var(--toast-ink); border: 1px solid var(--line);
+    padding: 8px 16px; border-radius: 999px; font-size: 12px;
     opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s;
     z-index: 60; max-width: 90vw;
   }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-  #toast.urgent { border-color: var(--bad); background: #2a0f0f; }
+  #toast.urgent { border-color: var(--bad); background: var(--toast-urgent); }
 
   #vignette {
-    position: fixed; inset: 0; pointer-events: none; z-index: 30;
+    position: fixed; inset: 0; pointer-events: none; z-index: 45;
     box-shadow: inset 0 0 160px 24px rgba(239,68,68,.75);
     opacity: 0; transition: opacity .3s;
   }
@@ -280,164 +421,251 @@
   }
   main.shake { animation: shake .5s; }
 
-  :root { --bg:#101714; --panel:#19211d; --panel-2:#29342d; --line:#3b473e; --text:#eff2de; --muted:#b0bbaa; --accent:#d2fa69; --gold:#ffd373; }
-  body {background:var(--bg);font-family:Barlow,"Segoe UI",sans-serif}
-  header {padding:16px clamp(18px,4vw,68px);background:#131b16;border-color:var(--line)}
-  header h1 {font-size:24px;letter-spacing:-1.3px;display:flex;align-items:center}
-  .suffix {color:var(--accent);font-weight:400}
-  .mark {display:inline-grid;place-items:center;background:var(--accent);color:#172117;width:32px;height:32px;border-radius:7px;margin-right:9px;font-size:30px}
-  header .sub {border-left:1px solid var(--line);padding-left:14px;font-size:14px}
-  .connection {margin-left:auto;display:flex;align-items:center;gap:8px;font:13px Consolas,monospace;color:var(--muted)}
-  .dot {width:7px;height:7px;box-shadow:none}
-  main {max-width:1530px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(286px,340px);gap:24px;padding:clamp(16px,3vw,48px) clamp(16px,4vw,68px)}
-  .board-wrap,.card {min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
-  aside {min-width:0}
-  .section-head {display:flex;align-items:center;justify-content:space-between;gap:12px}
-  .board-wrap>.section-head {padding:16px 22px;border-bottom:1px solid var(--line)}
-  h2,.card h2 {margin:0;font-size:20px;font-weight:650;letter-spacing:-.6px;text-transform:none;color:var(--text)}
-  .map-size,.legend {font:13px Consolas,monospace;color:var(--muted)}
-  .map-field {position:relative;isolation:isolate;padding:clamp(14px,2.4vw,34px) clamp(14px,3vw,44px);background-color:#12333f;background-image:radial-gradient(#24505c 1px,transparent 1px);background-size:20px 20px}
-  #contours {position:absolute;inset:0;width:100%;height:100%;z-index:-1}
-  .compass {position:absolute;top:13px;right:16px;text-align:center;font:12px Consolas,monospace;color:#b2c0a7}
-  /* The board keeps its aspect ratio but is capped by the viewport height (with
-     room for the page chrome) as well as by the column width; --map-ar is set
-     from the server grid in buildGrid(). */
-  .map-inner {--map-ar:1;width:min(100%,920px,max(320px,calc((100vh - 330px) * var(--map-ar))));width:min(100%,920px,max(320px,calc((100svh - 330px) * var(--map-ar))));margin:auto;display:grid;grid-template-columns:22px 1fr;grid-template-rows:22px 1fr}
-  #colLabels,#rowLabels {display:grid;place-items:center;font-family:Consolas,monospace;font-size:clamp(8px,calc(var(--cell,52px) * .22),13px);color:#bdc8ae}
-  #colLabels {grid-column:2} #rowLabels {grid-column:1;grid-row:2}
-  #grid {grid-column:2;grid-row:2}
-  .tile:disabled {opacity:1}
-  .tile:focus-visible,button:focus-visible,summary:focus-visible {outline:3px solid white;outline-offset:1px}
-  .legend {display:flex;flex-wrap:wrap;gap:10px 20px;padding:14px 20px;border-top:1px solid var(--line)}
-  .legend span {display:flex;align-items:center;gap:7px}.legend i {width:12px;height:12px;border-radius:2px}
-  .legend b {color:var(--gold)} .neutral-key {background:#5f7357;border:1px solid #84927c}.owned-key {background:linear-gradient(135deg,#38bdf8 50%,#f472b6 50%)}.ferry-key {background:transparent;border:none;border-top:2px dashed rgba(190,225,240,.6)}
-  .card {padding:20px} .card p,.q-text {font-size:16px;line-height:1.5}
-  .card p {color:var(--muted);margin:12px 0 18px}
-  label {display:block;margin:16px 0 7px;font-size:14px}
-  .join-box input,.join-box button {width:100%;border-radius:6px;padding:11px 12px;font:inherit}
-  .join-box input {color:var(--text);background:var(--bg);border:1px solid var(--line)}
-  .join-box button {margin-top:10px;background:var(--accent);color:#192110;border:none;font-weight:700;cursor:pointer}
-  .join-box button:disabled {opacity:.65;cursor:default}
-  .hidden,[hidden] {display:none!important}
-  #leaderboard,#timerTrack {margin-top:14px} summary {cursor:pointer;font-weight:600}
-  /* Standings: a podium for the top three, then everyone's points over time. */
-  .podium {display:flex;align-items:flex-end;gap:6px;margin-top:14px}
-  .podium .pod {flex:1;min-width:0;text-align:center;background:rgba(255,255,255,.04);border:1px solid var(--line);border-bottom:3px solid var(--pc,#84927c);border-radius:8px 8px 4px 4px;padding:6px 4px}
-  .podium .pod.first {padding-top:12px}
-  .podium .pod.me {background:rgba(210,250,105,.09)}
-  .podium .rank {display:block;font:700 10px Consolas,monospace;color:var(--muted);letter-spacing:.04em}
-  .podium .pod.first .rank {color:var(--gold)}
-  .podium .who {display:block;font-size:11px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .podium .pts {display:block;font:700 12px Consolas,monospace;font-variant-numeric:tabular-nums}
-  .trend {margin-top:14px}
-  .trend-head {display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}
-  #trendChart {display:block;width:100%;height:auto;margin-top:6px;background:rgba(0,0,0,.18);border:1px solid var(--line);border-radius:8px}
-  @media(max-width:780px){main {display:flex;flex-direction:column}.board-wrap,aside {width:100%;flex:auto}.map-field{padding:16px 18px}.card {padding:16px} header .sub{display:none}}
-  /* Wide layouts float the command post over the map while a question owns it:
-     tiles are locked during a question, so the overlay never hides a playable
-     territory. syncPromptDock() moves the card in and out. */
-  @media(min-width:1100px){
-    #assessment.map-overlay {position:absolute;top:clamp(12px,1.6vw,20px);right:clamp(12px,1.6vw,20px);z-index:8;width:clamp(280px,36%,420px);max-height:calc(100% - 2 * clamp(12px,1.6vw,20px));overflow:auto;background:rgba(22,33,59,.97);border-color:#475569;box-shadow:0 22px 54px rgba(0,0,0,.6);backdrop-filter:blur(6px);animation:overlayIn .18s ease-out}
-    @keyframes overlayIn {from {opacity:0;transform:translateY(-6px)}}
+  .tile:disabled { opacity: 1; }
+  .tile:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid var(--text); outline-offset: 1px; }
+  .card p { color: var(--muted); margin: 8px 0 12px; font-size: 13px; }
+  label { display: block; margin: 10px 0 5px; font-size: 12px; color: var(--muted); }
+  .join-box input, .join-box button { width: 100%; border-radius: 6px; padding: 9px 11px; font: inherit; font-size: 13px; }
+  .join-box input { color: var(--text); background: var(--bg); border: 1px solid var(--line); }
+  .join-box button { margin-top: 8px; background: var(--accent); color: var(--accent-ink); border: none; font-weight: 700; cursor: pointer; }
+  .join-box button:disabled { opacity: .65; cursor: default; }
+  .hidden, [hidden] { display: none !important; }
+  #timerTrack { margin-top: 10px; }
+  summary { cursor: pointer; font-weight: 600; }
+
+  /* Standings: a podium for the top three, then everyone's points. */
+  .podium { display: flex; align-items: flex-end; gap: 5px; margin-top: 10px; }
+  .podium .pod { flex: 1; min-width: 0; text-align: center; background: var(--raise); border: 1px solid var(--line); border-bottom: 3px solid var(--pc,#84927c); border-radius: 8px 8px 4px 4px; padding: 5px 4px; }
+  .podium .pod.first { padding-top: 10px; }
+  .podium .pod.me { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+  .podium .rank { display: block; font: 700 9px Consolas, monospace; color: var(--muted); letter-spacing: .04em; }
+  .podium .pod.first .rank { color: var(--gold); }
+  .podium .who { display: block; font-size: 10px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .podium .pts { display: block; font: 700 11px Consolas, monospace; font-variant-numeric: tabular-nums; }
+
+  /* Points over time is the end-of-session summary; the phase decides when
+     applyState() reveals it, so it stays out of the rail during play. */
+  .trend { margin-top: 8px; }
+  .trend summary { font-size: 11px; color: var(--muted); }
+  #trendChart { display: block; width: 100%; height: auto; margin-top: 6px; background: var(--chart-bg); border: 1px solid var(--line); border-radius: 8px; }
+
+  #question { line-height: 1.45; }
+  .order-button { border: 0; border-radius: 6px; padding: 9px 12px; background: var(--accent); color: var(--accent-ink); font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  #question input[type=text] { background: var(--bg); border: 1px solid var(--line); color: var(--text); font: inherit; padding: 8px; border-radius: 6px; width: 100%; }
+  #question label.option { margin: 0; display: flex; align-items: center; gap: 8px; }
+  #orderTitle { margin: 8px 0; font-weight: 600; font-size: 13.5px; }
+  .fill-text { white-space: pre-wrap; }
+  #question input.blank-input { display: inline-block; width: 9ch; min-width: 70px; background: var(--bg); border: 1px solid var(--line); border-bottom: 2px solid var(--accent); border-radius: 4px; color: var(--text); font: 13px Consolas, monospace; padding: 2px 6px; margin: 0 2px; }
+  .code-block { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: 12px/1.5 Consolas, monospace; white-space: pre-wrap; color: var(--code-ink); margin: 0 0 10px; overflow: auto; }
+  .trace-table { border-collapse: collapse; width: 100%; font: 12px Consolas, monospace; margin: 0 0 10px; }
+  .trace-table th, .trace-table td { border: 1px solid var(--line); padding: 3px 5px; text-align: left; }
+  .trace-table th { background: var(--raise-2); font-weight: 600; }
+  #question .trace-table input { width: 100%; background: var(--bg); border: 1px solid var(--line); border-bottom: 2px solid var(--accent); color: var(--text); font: inherit; padding: 3px 4px; border-radius: 3px; }
+  .order-picked { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); min-height: 6px; }
+  .order-picked b { color: var(--accent); font-family: Consolas, monospace; }
+  .option.picked { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .option.picked:disabled { opacity: .9; }
+
+  /* Status bar under the map: the live battles at a glance. */
+  .status-bar {
+    position: relative; flex: 0 0 auto;
+    display: flex; align-items: center; gap: 8px;
+    min-height: 44px; padding: 4px 10px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
   }
-  @media(prefers-reduced-motion:reduce){.tile,main,#vignette,.dmg-float {animation:none!important;transition:none!important}}
-  .command-meta {color:var(--accent);font:14px Consolas,monospace}
-  #question {line-height:1.45}.order-button {border:0;border-radius:6px;padding:10px 14px;background:var(--accent);color:#151d17;font:600 16px inherit;font-family:inherit;font-size:16px;cursor:pointer}
-  #question input[type=text] {background:var(--bg);border:1px solid var(--line);color:var(--text);font:inherit;padding:10px;border-radius:6px;width:100%}
-  #question label.option {margin:0;display:flex;align-items:center;gap:8px}
-  #orderTitle {margin:12px 0;font-weight:600}
-  .fill-text {white-space:pre-wrap}
-  #question input.blank-input {display:inline-block;width:9ch;min-width:70px;background:var(--bg);border:1px solid var(--line);border-bottom:2px solid var(--accent);border-radius:4px;color:var(--text);font:14px Consolas,monospace;padding:2px 6px;margin:0 2px}
-  .code-block {background:#0f1712;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:13px/1.5 Consolas,monospace;white-space:pre-wrap;color:#d9e7c4;margin:0 0 12px;overflow:auto}
-  .trace-table {border-collapse:collapse;width:100%;font:13px Consolas,monospace;margin:0 0 12px}
-  .trace-table th,.trace-table td {border:1px solid var(--line);padding:4px 6px;text-align:left}
-  .trace-table th {background:rgba(255,255,255,.06);font-weight:600}
-  #question .trace-table input {width:100%;background:var(--bg);border:1px solid var(--line);border-bottom:2px solid var(--accent);color:var(--text);font:inherit;padding:3px 4px;border-radius:3px}
-  .order-picked {display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--muted);min-height:6px}
-  .order-picked b {color:var(--accent);font-family:Consolas,monospace}
-  .option.picked {border-color:var(--accent);background:rgba(210,250,105,.14)}
-  .option.picked:disabled {opacity:.9}
-  #battlesList {display:flex;flex-direction:column;gap:6px}
-  .battle {display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px}
-  .battle.active {border-color:var(--accent)}
-  .battle-who {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .battle-clock {color:var(--muted);font:13px Consolas,monospace}
-  .battle-btn {border:0;border-radius:6px;padding:5px 10px;background:var(--accent);color:#151d17;font-weight:600;cursor:pointer;font-size:13px}
+  .battle-strip { display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: 1 1 auto; min-width: 0; }
+  .battle-strip::-webkit-scrollbar { display: none; }
+  .bar-empty { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .battle {
+    display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto;
+    padding: 5px 9px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--panel-2); color: var(--text);
+    font-family: inherit; font-size: 12px; line-height: 1.2;
+    cursor: pointer; white-space: nowrap;
+  }
+  .battle:disabled { cursor: default; opacity: .62; }
+  .battle.active { border-color: var(--accent); }
+  .battle.defend { border-color: rgba(239,68,68,.55); }
+  .battle-icon { font-size: 11px; line-height: 1; }
+  .battle-who { max-width: 230px; overflow: hidden; text-overflow: ellipsis; }
+  .battle-clock { color: var(--muted); font: 11px Consolas, monospace; font-variant-numeric: tabular-nums; }
+  /* Standings: a collapsible overlay pinned to the bottom of the command
+     post's column, so both cards share the right edge of the board. */
+  .standings-dock {
+    position: absolute; right: 12px; bottom: 12px; z-index: 30;
+    width: clamp(300px, 36%, 430px);
+    max-height: min(56dvh, calc(100% - 24px));
+    display: flex; flex-direction: column;
+    background: var(--overlay);
+    border: 1px solid var(--overlay-line); border-radius: 10px;
+    box-shadow: 0 -12px 36px rgba(0,0,0,.5);
+    backdrop-filter: blur(6px);
+    overflow: hidden;
+  }
+  .standings-toggle {
+    display: flex; align-items: center; gap: 8px; flex: 0 0 auto;
+    width: 100%; padding: 9px 12px;
+    background: transparent; border: 0; color: var(--muted);
+    font: 600 10px Consolas, monospace; letter-spacing: .08em; text-transform: uppercase;
+    text-align: left; cursor: pointer;
+  }
+  .standings-toggle:hover { color: var(--text); }
+  .standings-toggle[aria-expanded="true"] { color: var(--text); border-bottom: 1px solid var(--line); }
+  .standings-toggle .chevron { margin-left: auto; font-size: 11px; transition: transform .2s; }
+  .standings-toggle[aria-expanded="true"] .chevron { transform: rotate(180deg); }
+  .rank-badge {
+    padding: 1px 5px; border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    color: var(--accent); font: 700 9.5px Consolas, monospace; letter-spacing: 0;
+  }
+  .standings-panel {
+    flex: 1 1 auto; min-height: 0;
+    overflow-y: auto;
+    padding: 10px 12px 12px;
+  }
+  /* Final results stack the list above the points-over-time chart. */
+  .final-cols { display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; align-items: start; margin-top: 6px; }
+  .final-cols .trend { margin-top: 0; }
+  #leaderboard {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 0 14px; align-content: start;
+  }
+  #leaderboard .empty { grid-column: 1 / -1; }
+
   /* Team mode: the roster picker and the "are you really …?" step. */
-  .roster-hint {font-size:13px;color:var(--muted);margin:0 0 4px}
-  .roster-team {display:flex;align-items:center;gap:8px;margin:14px 0 6px;font:600 11px Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-  .roster-team .swatch {width:11px;height:11px;border-radius:3px}
-  .roster-team .roster-count {margin-left:auto;font-weight:400;letter-spacing:0;text-transform:none}
-  .roster-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}
-  .seat {display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);color:var(--text);font:inherit;font-size:13px;text-align:left;cursor:pointer}
-  .seat small {color:var(--muted);font-size:9px;letter-spacing:.06em;text-transform:uppercase}
-  .seat.mine {border-color:var(--accent)}
-  .join-box .seat {width:100%;margin-top:0;font-weight:400;background:var(--panel-2);color:var(--text);border:1px solid var(--line)}
-  .join-box .seat:disabled {opacity:.45;cursor:default}
-  .confirm-actions {display:flex;gap:8px;margin-top:4px}
-  .join-box .confirm-actions button {width:auto;margin-top:0}
-  .join-box .ghost-button {background:transparent;border:1px solid var(--line);color:var(--text);font-weight:600}
-  .battle-teams {color:var(--muted);font-size:11px}
+  .roster-hint { font-size: 12px; color: var(--muted); margin: 0 0 4px; }
+  .roster-team { display: flex; align-items: center; gap: 8px; margin: 12px 0 5px; font: 600 10px Consolas, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .roster-team .swatch { width: 10px; height: 10px; border-radius: 3px; }
+  .roster-team .roster-count { margin-left: auto; font-weight: 400; letter-spacing: 0; text-transform: none; }
+  .roster-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 5px; }
+  .seat { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 0; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--text); font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+  .seat small { color: var(--muted); font-size: 9px; letter-spacing: .06em; text-transform: uppercase; }
+  .seat.mine { border-color: var(--accent); }
+  .join-box .seat { width: 100%; margin-top: 0; font-weight: 400; background: var(--panel-2); color: var(--text); border: 1px solid var(--line); }
+  .join-box .seat:disabled { opacity: .45; cursor: default; }
+  .confirm-actions { display: flex; gap: 8px; margin-top: 4px; }
+  .join-box .confirm-actions button { width: auto; margin-top: 0; }
+  .join-box .ghost-button { background: transparent; border: 1px solid var(--line); color: var(--text); font-weight: 600; }
+
+  /* Narrow screens: the command post becomes a bottom sheet; main reserves
+     the collapsed 40px handle strip below the status bar. */
+  .sheet-handle { display: none; }
+  @media (max-width: 899px) {
+    main { padding: 8px 8px 52px; }
+    #assessment {
+      position: fixed; left: 8px; right: 8px; top: auto; bottom: 0;
+      width: auto; max-height: 76dvh; z-index: 40;
+      padding: 0 10px 10px;
+      background: var(--panel);
+      border: 1px solid var(--line); border-bottom: 0;
+      border-radius: 14px 14px 0 0;
+      box-shadow: 0 -10px 30px rgba(0,0,0,.45);
+      transform: translateY(calc(100% - 40px));
+      transition: transform .22s ease;
+    }
+    body.sheet-open #assessment { transform: translateY(0); }
+    .status-bar { min-height: 40px; padding: 3px 8px; }
+    .standings-dock {
+      right: 8px; bottom: 8px;
+      width: min(300px, calc(100% - 16px));
+      max-height: min(52dvh, calc(100% - 16px));
+    }
+    #leaderboard { grid-template-columns: minmax(0,1fr); gap: 0; }
+    .sheet-handle {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      position: sticky; top: 0; z-index: 2;
+      width: 100%; height: 40px; margin: 0 0 8px;
+      background: var(--panel);
+      border: 0; border-bottom: 1px solid var(--line);
+      color: var(--muted); font: 600 10px Consolas, monospace; letter-spacing: .08em; text-transform: uppercase;
+      cursor: pointer;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tile, main, #vignette, .dmg-float { animation: none !important; transition: none !important; }
+    #assessment, .map-inner { transition: none !important; }
+  }
 </style>
+<script>
+  /* Apply the saved palette before first paint to avoid a theme flash. */
+  try { document.documentElement.dataset.theme = localStorage.getItem('annex.theme') || 'forest'; }
+  catch (_) { document.documentElement.dataset.theme = 'forest'; }
+</script>
 </head>
 <body>
 
 <header>
-  <h1><span class="mark" aria-hidden="true">◈</span> ANNEX<span class="suffix">.cs</span></h1>
-  <span class="sub">Multiplayer conquest</span>
+  <h1><span class="mark" aria-hidden="true">◈</span>ANNEX<span class="suffix">.cs</span></h1>
   <div class="connection"><i class="dot" id="connDot"></i><span id="connLabel" role="status">Connecting</span></div>
+  <select id="themePick" class="theme-pick" aria-label="Colour theme">
+    <optgroup label="Dark">
+      <option value="forest">Forest</option>
+      <option value="ocean">Ocean</option>
+      <option value="ember">Ember</option>
+    </optgroup>
+    <optgroup label="Light">
+      <option value="parchment">Parchment</option>
+      <option value="daylight">Daylight</option>
+      <option value="mint">Mint</option>
+    </optgroup>
+  </select>
 </header>
 
 <main id="main">
-  <section class="board-wrap" aria-labelledby="map-title">
-    <div class="section-head"><h2 id="map-title">Territory map</h2><span class="map-size" id="mapSize"></span></div>
-    <div class="map-field"><canvas id="contours" aria-hidden="true"></canvas>
-      <div class="compass" aria-hidden="true">N<br>▲</div>
-      <div class="map-inner"><div id="colLabels" aria-hidden="true"></div><div id="rowLabels" aria-hidden="true"></div><div id="grid" aria-label="Territory map"></div></div>
-    </div>
-    <div class="legend"><span><b>♛</b> Capital city</span><span><b>★</b> Objective ×3</span><span><b>▰</b> Wall layer</span><span><i class="ferry-key"></i> Ferry route</span><span>Name · value · tier (I–III)</span></div>
-  </section>
-  <aside>
-    <section id="overlay" class="card join-box">
-      <h2>Join the game</h2>
-      <p id="joinIntro">Command an outpost, expand across the frontier, and fortify your holdings. Each order takes a computer science challenge.</p>
-      <div id="soloBox">
-        <label for="nameInput">Player name</label>
-        <input id="nameInput" maxlength="20" placeholder="Enter your name" autocomplete="off">
-        <button id="joinBtn" disabled>Connecting…</button>
-      </div>
-      <div id="rosterBox" hidden>
-        <p class="roster-hint">Pick your name — it stays yours until the game master releases it.</p>
-        <div id="rosterList"></div>
-      </div>
-      <div id="confirmBox" hidden>
-        <p id="confirmText" class="roster-hint"></p>
-        <div class="confirm-actions">
-          <button id="confirmYes" type="button">Yes, that’s me</button>
-          <button id="confirmNo" type="button" class="ghost-button">No, go back</button>
+  <section class="board-wrap" aria-label="Territory map">
+    <div class="map-field">
+      <div class="map-inner"><div id="grid" aria-label="Territory map"></div></div>
+      <section id="overlay" class="card join-box">
+        <h2>Join the game</h2>
+        <p id="joinIntro">Command an outpost, expand across the frontier, and fortify your holdings. Each order takes a computer science challenge.</p>
+        <div id="soloBox">
+          <label for="nameInput">Player name</label>
+          <input id="nameInput" maxlength="20" placeholder="Enter your name" autocomplete="off">
+          <button id="joinBtn" disabled>Connecting…</button>
         </div>
+        <div id="rosterBox" hidden>
+          <p class="roster-hint" id="rosterHint">Pick your name — it stays yours until the game master releases it.</p>
+          <div id="rosterList"></div>
+        </div>
+        <div id="confirmBox" hidden>
+          <p id="confirmText" class="roster-hint"></p>
+          <div class="confirm-actions">
+            <button id="confirmYes" type="button">Yes, that’s me</button>
+            <button id="confirmNo" type="button" class="ghost-button">No, go back</button>
+          </div>
+        </div>
+      </section>
+      <section class="card" id="assessment" hidden>
+        <button id="sheetHandle" class="sheet-handle" type="button" aria-expanded="false">Command <span aria-hidden="true">▴</span></button>
+        <div class="section-head"><h2>Command post</h2><span class="command-meta" id="supply"></span></div><div id="orderTitle"></div>
+        <div id="timerTrack"><div id="timerBar"></div></div>
+        <div id="question">Select an outlined territory.</div>
+        <div id="status-line" role="status"></div><div id="badges" class="badges"></div>
+      </section>
+      <div id="standingsDock" class="standings-dock">
+        <button id="standingsToggle" class="standings-toggle" type="button" aria-expanded="false" aria-controls="standingsPanel">
+          <span>Standings</span>
+          <span id="myRank" class="rank-badge" hidden></span>
+          <span class="chevron" aria-hidden="true">▴</span>
+        </button>
+        <section id="standingsPanel" class="standings-panel" aria-label="Standings" hidden>
+          <div class="section-head"><h2 id="panelTitle">Standings</h2><span class="map-size" id="standingsNote">Live standings</span></div>
+          <div id="podium" class="podium hidden" aria-label="Podium"></div>
+          <div class="final-cols">
+            <div id="leaderboard"></div>
+            <details id="trendBox" class="trend" open hidden>
+              <summary>Points over time <span id="trendMeta" class="map-size"></span></summary>
+              <svg id="trendChart" viewBox="0 0 300 118" role="img" aria-label="Points over time"></svg>
+            </details>
+          </div>
+        </section>
       </div>
-    </section>
-    <section class="card" id="assessment" hidden>
-      <div class="section-head"><h2>Command post</h2><span class="command-meta" id="supply"></span></div><div id="orderTitle"></div>
-      <div id="timerTrack"><div id="timerBar"></div></div>
-      <div id="question">Select an outlined territory.</div>
-      <div id="status-line" role="status"></div><div id="badges" class="badges"></div>
-    </section>
-    <section class="card" id="battlesCard" hidden>
-      <div class="section-head"><h2>Battles</h2><span class="map-size" id="orderSlots"></span></div>
-      <div id="battlesList"></div>
-    </section>
-    <section class="card"><div class="section-head"><h2 id="standingsTitle">Standings</h2><span class="map-size">Points</span></div>
-      <div id="podium" class="podium hidden" aria-label="Podium"></div>
-      <div id="trendBox" class="trend">
-        <div class="trend-head"><span>Points over time</span><span id="trendMeta" class="map-size"></span></div>
-        <svg id="trendChart" viewBox="0 0 300 118" role="img" aria-label="Points over time"></svg>
-      </div>
-      <div id="leaderboard"></div>
-    </section>
-    <details class="card"><summary>How to play</summary><div id="helpSolo"><p>A game master starts the session — until then the board is locked. Select an outlined territory and issue an order. Every territory has a name and a land value in the thousands — value follows the ground: hubs, corridors, territories beside stars, ferry gateways and the largest citadels are worth more, while remote outposts are worth least. Your score is the value of everything you hold. Its tier (I Outpost, II Depot, III Citadel) is shown under the name and sets how hard its questions are.</p><p>Islands sit apart from the continent and are reached by dashed ferry routes. You join with one territory, marked ♛ as your capital. It counts double, can never be captured, and always asks the hardest questions when sieged. Sacking an enemy capital pays a big bounty.</p><p>A capture earns one supply, or two for a fast answer. Spend one supply on a first wall and two on a second. Each layer adds 100 points and absorbs one successful attack. Stars triple a territory's value.</p><p>You may run only one conquest at a time: while your battle is open you cannot select any territory, and it must finish by win, loss, or time-out. When someone attacks a territory you hold, you receive the same question as a defender — whoever answers correctly first wins. Answering correctly repels the attack and earns a supply; a wrong answer means no second try. Ignoring the defend prompt is letting it go: the battle is then decided when the timer ends (the attacker's correct answer takes the territory; anything else leaves it safe). Any number of players can attack you at once, and defending never blocks your own conquest. The Battles panel lists every attack you are making and every territory of yours under siege. If another player changes your target first, choose a fresh order.</p></div><div id="helpTeam" hidden><p>You are on a team. Territory belongs to the whole team: every tile in your colour is yours to expand from, and you can never attack your own colour — a teammate's tile can only be fortified. A team starts with a single territory — its national capital, marked ♛, founded when its first member joins. Extra teammates add no land: everything else must be captured. The capital counts double, asks the hardest questions when sieged, always lets its team attack from it, and can never be captured — a correct siege still pays the bounty.</p><p>When an enemy attacks team land, every online teammate receives the same question and has one attempt: the first correct answer to reach the server repels the attack. A wrong answer only spends that member's attempt — the team is never locked, the battle stays open for the others, and the solution stays hidden until the battle is over.</p><p>Your score is the team's total: land value, walls and personal bonuses, with stars tripled and the capital doubled. Supply and streaks stay personal. Picking a name from the roster claims it — confirm it, keep this browser, and reloading puts you back in the same seat. Only the game master releases names.</p></div></details>
-  </aside>
+    </div>
+  </section>
+  <div class="status-bar">
+    <div class="battle-strip" id="battleStrip" aria-label="Battles"><span class="bar-empty">No open battles</span></div>
+  </div>
 </main>
 <div id="vignette"></div><div id="toast" role="status"></div>
 
@@ -524,6 +752,7 @@
     };
     ws.onclose = () => {
       joined = false;
+      document.body.classList.remove('joined');
       myId = null;
       selected = null;
       pending = false;
@@ -649,9 +878,11 @@
         buildGrid();
         applyState(msg);
         joined = true;
+        document.body.classList.add('joined');
         $('#overlay').classList.add('hidden');
         $('#assessment').hidden = false;
         resetPanel();
+        closeSheet();
         break;
 
       case 'state':
@@ -766,12 +997,9 @@
     if (mode !== 'team' && !$('#confirmBox').hidden) hideConfirm(false);
     $('#soloBox').hidden = mode === 'team';
     $('#rosterBox').hidden = mode !== 'team';
-    $('#helpSolo').hidden = mode === 'team';
-    $('#helpTeam').hidden = mode !== 'team';
-    $('#standingsTitle').textContent = mode === 'team' ? 'Team standings' : 'Standings';
-    $('#joinIntro').textContent = mode === 'team'
-      ? 'Your game master split the class into teams. Pick your name from the roster, confirm it, and fight for your team.'
-      : 'Command an outpost, expand across the frontier, and fortify your holdings. Each order takes a computer science challenge.';
+    /* Team players only need the names: drop the instructional copy. */
+    $('#joinIntro').hidden = mode === 'team';
+    $('#rosterHint').hidden = mode === 'team';
     renderRoster();
   }
 
@@ -982,18 +1210,7 @@
     const grid = $('#grid');
     grid.style.setProperty('--cols', gridW);
     grid.style.setProperty('--rows', gridH);
-    syncMapMetrics();
-    $('#mapSize').textContent = gridW + ' × ' + gridH + ' · ' + Object.keys(regions).length + ' territories';
-    for (const [id, count, axis] of [['colLabels',gridW,'Columns'],['rowLabels',gridH,'Rows']]) {
-      const labels = document.getElementById(id);
-      labels.style['gridTemplate' + axis] = 'repeat(' + count + ',1fr)';
-      labels.replaceChildren();
-      for (let n = 1; n <= count; n++) {
-        const label = document.createElement('span');
-        label.textContent = n;
-        labels.append(label);
-      }
-    }
+    fitBoard();
     grid.innerHTML = '';
     tileEls = [];
     labelEls = [];
@@ -1107,6 +1324,15 @@
       ? (mode === 'team' && myTeam ? teamName(myTeam) + ' · ' : '') +
         me.supply + ' supply · ' + (me.orders ? 'conquest in progress' : 'free to attack')
       : '';
+    /* Standings are always one click away from the bar; stopping the game
+       turns the panel into the final results and opens it once. */
+    const stopped = phase === 'stopped';
+    const wasFinal = standingsPanel.classList.contains('final');
+    panelTitle.textContent = stopped ? 'Final results'
+      : (mode === 'team' ? 'Team standings' : 'Standings');
+    standingsNote.textContent = stopped ? 'Session summary' : 'Live standings';
+    trendBox.hidden = !stopped;
+    standingsPanel.classList.toggle('final', stopped);
     if (selected !== null && !questionOpen()) {
       if (me?.targets.includes(selected)) selectRegion(selected, false);
       else resetPanel();
@@ -1115,6 +1341,8 @@
     const lost = lostRoots(before);
     paintTiles();
     renderLeaderboard();
+    /* Opening waits for the fresh rows so the panel can scroll to them. */
+    if (stopped !== wasFinal) setStandingsOpen(stopped);
     renderBattles();
     if (lost.length) territoryLost(lost);
   }
@@ -1249,74 +1477,94 @@
     }));
   }
 
+  /* Rebuilt from scratch on every state: with at most ~50 players the cost is
+     negligible, and it guarantees joins, leaves and reorders are never stale. */
   function renderLeaderboard() {
     const lb = $('#leaderboard');
     const sorted = standingsRows().sort((a, b) =>
       b.score - a.score || a.name.localeCompare(b.name));
-
-    if (sorted.length) {
-      const empty = lb.querySelector('.empty');
-      if (empty) empty.remove();
+    const meKey = myFaction();
+    const frag = document.createDocumentFragment();
+    sorted.forEach((item, index) => frag.appendChild(standingsRow(item, index + 1, meKey)));
+    if (!sorted.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.style.cssText = 'color:var(--muted);font-size:13px';
+      empty.textContent = mode === 'team' ? 'No teams yet.' : 'No players yet.';
+      frag.appendChild(empty);
     }
-
-    const present = new Set();
-    for (const item of sorted) {
-      present.add(item.key);
-      let row = lb.querySelector(`[data-pid="${CSS.escape(item.key)}"]`);
-      if (!row) {
-        row = document.createElement('div');
-        row.className = 'player';
-        row.dataset.pid = item.key;
-        row.innerHTML =
-          '<span class="swatch"></span>' +
-          '<span class="pname"></span>' +
-          '<span class="streak"></span>' +
-          '<span class="score"></span>';
-        lb.appendChild(row);
-      }
-      row.querySelector('.swatch').style.background = item.color;
-      row.querySelector('.pname').textContent = item.name;
-      row.querySelector('.streak').textContent = item.team
-        ? (item.members ? '👥' + item.online + '/' + item.members : '')
-        : (item.streak >= 2 ? `🔥${item.streak}` : '');
-
-      const scoreEl = row.querySelector('.score');
-      const prev = Number(scoreEl.dataset.val || 0);
-      const objCount = item.objectives || 0;
-      scoreEl.innerHTML = `${item.score}${objCount ? `<span class="obj">⭐${objCount}</span>` : ''}`;
-      scoreEl.dataset.val = item.score;
-      if (item.score !== prev) {
-        scoreEl.classList.remove('up', 'down');
-        void scoreEl.offsetWidth;
-        scoreEl.classList.add(item.score > prev ? 'up' : 'down');
-        setTimeout(() => scoreEl.classList.remove('up', 'down'), 900);
-      }
-      row.classList.toggle('me', item.key === myFaction());
-    }
-
-    for (const row of [...lb.children]) {
-      if (row.dataset.pid && !present.has(row.dataset.pid)) row.remove();
-    }
-    for (const item of sorted) {
-      const row = lb.querySelector(`[data-pid="${CSS.escape(item.key)}"]`);
-      if (row) lb.appendChild(row);
-    }
-
-    if (!sorted.length && !lb.querySelector('.empty')) {
-      const div = document.createElement('div');
-      div.className = 'empty';
-      div.style.cssText = 'color:var(--muted);font-size:13px';
-      div.textContent = mode === 'team' ? 'No teams yet.' : 'No players yet.';
-      lb.appendChild(div);
-    }
+    lb.replaceChildren(frag);
 
     for (const item of sorted) playerMeta.set(item.key, { name: item.name, color: item.color });
+    renderStandingsBar(sorted);
     renderPodium(sorted);
     renderTrend();
   }
 
+  function standingsRow(item, rank, meKey) {
+    const row = document.createElement('div');
+    row.className = 'player' + (rank <= 3 ? ' top' : '') +
+      (item.key === meKey ? ' me' : '') + (item.team ? ' team' : '');
+    const members = item.team ? players.filter(p => p.team === item.key) : [];
+    row.title = '#' + rank + ' ' + item.name + ' · ' + fmt(item.score) + ' points' +
+      (item.team ? ' · ' + (members.length ? members.map(p => p.name).join(', ') : 'no members') : '');
+    const place = document.createElement('span');
+    place.className = 'rank';
+    place.textContent = '#' + rank;
+    const swatch = document.createElement('span');
+    swatch.className = 'swatch';
+    swatch.style.background = item.color;
+    const name = document.createElement('span');
+    name.className = 'pname';
+    name.textContent = item.name;
+    const streak = document.createElement('span');
+    streak.className = 'streak';
+    streak.textContent = item.team
+      ? (item.members ? '👥' + item.online + '/' + item.members : '')
+      : (item.streak >= 2 ? `🔥${item.streak}` : '');
+    const score = document.createElement('span');
+    score.className = 'score';
+    score.textContent = fmt(item.score);
+    const objCount = item.objectives || 0;
+    if (objCount) {
+      const obj = document.createElement('span');
+      obj.className = 'obj';
+      obj.textContent = '⭐' + objCount;
+      score.append(obj);
+    }
+    row.append(place, swatch, name);
+    if (streak.textContent) row.append(streak);
+    row.append(score);
+    if (item.team) {
+      /* Team scoring hides the members; list them so every student is named. */
+      const line = document.createElement('span');
+      line.className = 'team-members';
+      line.textContent = members.length
+        ? members.map(p => p.online ? p.name : p.name + ' (off)').join(' · ')
+        : 'No members yet';
+      row.append(line);
+    }
+    return row;
+  }
+
+  /* The bar keeps the player's own rank visible; the full list is one click
+     away in the standings panel. */
+  function renderStandingsBar(sorted) {
+    const badge = $('#myRank');
+    const index = sorted.findIndex(item => item.key === myFaction());
+    badge.hidden = index < 0;
+    badge.textContent = index < 0 ? '' : '#' + (index + 1);
+    standingsToggle.title = (mode === 'team' ? 'Team standings' : 'Standings') +
+      (sorted.length ? ' · ' + sorted.length + (mode === 'team' ? ' teams' : ' players') : '');
+  }
+
   /* ---------------- podium + points trend ---------------- */
   const SVGNS = 'http://www.w3.org/2000/svg';
+
+  /* Theme tokens drive the SVG chart too, so it follows the palette. */
+  function themeColor(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
 
   function setHistory(list) {
     scoreHistory = Array.isArray(list) ? list.slice() : [];
@@ -1333,6 +1581,12 @@
 
   function renderPodium(sorted) {
     const el = $('#podium');
+    /* The podium is decoration for the final results only. */
+    if (phase !== 'stopped') {
+      el.replaceChildren();
+      el.classList.add('hidden');
+      return;
+    }
     const top = sorted.slice(0, 3);
     el.replaceChildren();
     el.classList.toggle('hidden', !top.length);
@@ -1371,9 +1625,14 @@
   /* One line per player, colored like their territory, drawn from the score
      samples the server attaches to every state tick. */
   function renderTrend() {
+    const box = $('#trendBox');
+    if (phase !== 'stopped' || box.hidden || $('#standingsPanel').hidden) return;
     const svg = $('#trendChart');
     const meta = $('#trendMeta');
-    const width = Math.max(220, Math.round($('#trendBox').clientWidth || 260));
+    const mutedColor = themeColor('--muted') || '#84927c';
+    const lineColor = themeColor('--chart-line') || '#313d36';
+    const axisColor = themeColor('--chart-axis') || '#4a574e';
+    const width = Math.max(220, Math.round(box.clientWidth || 260));
     const height = 118;
     svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
     svg.replaceChildren();
@@ -1392,7 +1651,7 @@
       hint.setAttribute('x', width / 2);
       hint.setAttribute('y', height / 2);
       hint.setAttribute('text-anchor', 'middle');
-      hint.setAttribute('fill', '#84927c');
+      hint.setAttribute('fill', mutedColor);
       hint.setAttribute('font-size', '11');
       hint.textContent = tracked ? 'The trend appears after a few battles.' : 'No scores yet.';
       svg.append(hint);
@@ -1414,13 +1673,13 @@
       line.setAttribute('x2', width - pad.r);
       line.setAttribute('y1', gy.toFixed(1));
       line.setAttribute('y2', gy.toFixed(1));
-      line.setAttribute('stroke', value === 0 ? '#4a574e' : '#313d36');
+      line.setAttribute('stroke', value === 0 ? axisColor : lineColor);
       svg.append(line);
       const label = document.createElementNS(SVGNS, 'text');
       label.setAttribute('x', pad.l - 5);
       label.setAttribute('y', (gy + 3).toFixed(1));
       label.setAttribute('text-anchor', 'end');
-      label.setAttribute('fill', '#84927c');
+      label.setAttribute('fill', mutedColor);
       label.setAttribute('font-size', '9');
       label.textContent = fmt(value);
       svg.append(label);
@@ -1430,7 +1689,7 @@
       label.setAttribute('x', (pad.l + fraction * plotW).toFixed(1));
       label.setAttribute('y', height - 4);
       label.setAttribute('text-anchor', anchor);
-      label.setAttribute('fill', '#84927c');
+      label.setAttribute('fill', mutedColor);
       label.setAttribute('font-size', '9');
       label.textContent = mmss(fraction * tEnd);
       svg.append(label);
@@ -1571,7 +1830,7 @@
     box.replaceChildren(info, button);
     $('#status-line').textContent = '';
     paintTiles();
-    if (scroll && matchMedia('(max-width:780px)').matches) $('#assessment').scrollIntoView({block:'center'});
+    if (scroll) openSheet();
   }
 
   function renderQuestionForm(msg, submit) {
@@ -1914,56 +2173,63 @@
   }
 
   function renderBattles() {
+    const strip = $('#battleStrip');
     const mine = battles.filter(b => b.attacker === myId || isMyDefense(b));
-    const card = $('#battlesCard');
-    const list = $('#battlesList');
-    const me = players.find(p => p.id === myId);
-    $('#orderSlots').textContent = me
-      ? (battles.some(b => b.attacker === myId) ? 'your conquest in progress' : 'no conquest active')
-      : '';
-    card.hidden = !mine.length;
-    list.replaceChildren(...mine.map(battleRow));
+    if (!mine.length) {
+      const empty = document.createElement('span');
+      empty.className = 'bar-empty';
+      empty.textContent = 'No open battles';
+      strip.replaceChildren(empty);
+      return;
+    }
+    strip.replaceChildren(...mine.map(battleRow));
   }
 
   function battleRow(b) {
     const offense = b.attacker === myId;
-    const row = document.createElement('div');
-    row.className = 'battle' + (currentBattle === b.token ? ' active' : '');
-    row.dataset.token = b.token;
-    const who = document.createElement('div');
-    who.className = 'battle-who';
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'battle' + (offense ? ' attack' : ' defend') +
+      (currentBattle === b.token ? ' active' : '');
+    chip.dataset.token = b.token;
     const verb = b.action === 'Siege' ? 'sieging' : b.action === 'Breach' ? 'breaching' : 'attacking';
+    let title;
     if (offense) {
       const foe = mode === 'team'
         ? (b.defenderTeam ? teamName(b.defenderTeam) : 'neutral land')
         : (b.defender ? (players.find(p => p.id === b.defender)?.name || 'a rival') : 'neutral land');
-      who.textContent = b.action + ' ' + regionName(b.root) + ' · vs ' + foe;
+      title = b.action + ' ' + regionName(b.root) + ' · vs ' + foe;
     } else {
       const attacker = b.attackerName || players.find(p => p.id === b.attacker)?.name || 'A rival';
       const side = mode === 'team' && b.attackerTeam ? ' (' + teamName(b.attackerTeam) + ')' : '';
-      who.textContent = attacker + side + ' is ' + verb + ' ' + regionName(b.root);
+      title = attacker + side + ' is ' + verb + ' ' + regionName(b.root);
+      if (mode === 'team') {
+        const answered = Object.keys(b.attempts || {}).length;
+        const total = teams.find(t => t.id === b.defenderTeam)?.online || 0;
+        title += ' · ' + answered + ' of ' + total + ' answered';
+      }
     }
+    const icon = document.createElement('span');
+    icon.className = 'battle-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = offense ? '⚔' : '🛡';
+    const who = document.createElement('span');
+    who.className = 'battle-who';
+    who.textContent = offense
+      ? b.action + ' · ' + regionName(b.root)
+      : regionName(b.root) + ' · under siege';
     const clock = document.createElement('span');
     clock.className = 'battle-clock';
-    row.append(who);
-    if (!offense && mode === 'team') {
-      const answered = Object.keys(b.attempts || {}).length;
-      const total = teams.find(t => t.id === b.defenderTeam)?.online || 0;
-      const progress = document.createElement('span');
-      progress.className = 'battle-teams';
-      progress.textContent = answered + ' of ' + total + ' answered';
-      row.append(progress);
-    }
-    row.append(clock);
+    const left = (battleDeadlines[b.token] || 0) - Date.now();
+    clock.textContent = (left > 0 ? Math.ceil(left / 1000) : 0) + 's';
+    chip.title = title;
+    chip.setAttribute('aria-label', title);
+    chip.append(icon, who, clock);
     const spent = mode === 'team' && !offense && !!((b.attempts || {})[myId]);
-    if (currentBattle !== b.token && !spent && (offense || !b.defended)) {
-      const button = document.createElement('button');
-      button.className = 'battle-btn';
-      button.textContent = offense ? 'Answer' : 'Defend';
-      button.onclick = () => restoreBattle(b.token);
-      row.append(button);
-    }
-    return row;
+    const actionable = currentBattle !== b.token && !spent && (offense || !b.defended);
+    chip.disabled = !actionable;
+    if (actionable) chip.onclick = () => restoreBattle(b.token);
+    return chip;
   }
 
   function restoreBattle(token) {
@@ -2000,18 +2266,27 @@
   const mapField = $('.map-field');
   const mapInner = $('.map-inner');
   const assessmentCard = $('#assessment');
-  const battlesCard = $('#battlesCard');
-  const homeAside = assessmentCard.parentElement;
-  const widePrompt = window.matchMedia('(min-width: 1100px)');
+  const standingsPanel = $('#standingsPanel');
+  const standingsToggle = $('#standingsToggle');
+  const panelTitle = $('#panelTitle');
+  const standingsNote = $('#standingsNote');
+  const trendBox = $('#trendBox');
 
-  /* Publish the board's shape and current cell size to CSS: --map-ar caps the
-     map by viewport height, --cell scales labels with the tiles. */
-  function syncMapMetrics() {
+  /* Fit the board to the largest cols:rows rectangle the surface allows; the
+     resulting cell size drives --cell so labels scale with the tiles. */
+  function fitBoard() {
     if (!gridW || !gridH) return;
-    mapInner.style.setProperty('--map-ar', (gridW / gridH).toFixed(4));
-    mapInner.style.setProperty('--cell', ($('#grid').clientWidth / gridW).toFixed(2) + 'px');
+    const style = getComputedStyle(mapField);
+    const availW = mapField.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const availH = mapField.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+    if (availW <= 0 || availH <= 0) return;
+    const scale = Math.min(availW / gridW, availH / gridH);
+    const grid = $('#grid');
+    grid.style.width = (gridW * scale).toFixed(2) + 'px';
+    grid.style.height = (gridH * scale).toFixed(2) + 'px';
+    mapInner.style.setProperty('--cell', scale.toFixed(2) + 'px');
   }
-  new ResizeObserver(syncMapMetrics).observe($('#grid'));
+  new ResizeObserver(fitBoard).observe(mapField);
 
   /* The trend is drawn at pixel width so labels stay crisp; redraw on resize. */
   let trendResize = 0;
@@ -2020,18 +2295,58 @@
     trendResize = setTimeout(renderTrend, 150);
   });
 
-  /* Wide screens lift the command post over the map whenever a question owns
-     it. The board is locked while answering, so the overlay never covers a
-     clickable territory; narrower screens keep the card in the sidebar. */
+  /* A new question pulls the bottom sheet open on narrow screens; wide
+     screens keep the floating command post in place. */
   function syncPromptDock() {
-    const docked = assessmentCard.classList.contains('map-overlay');
-    const wanted = widePrompt.matches && questionOpen() && !assessmentCard.hidden;
-    if (wanted === docked) return;
-    assessmentCard.classList.toggle('map-overlay', wanted);
-    if (wanted) mapField.append(assessmentCard);
-    else homeAside.insertBefore(assessmentCard, battlesCard);
+    if (questionOpen() && !assessmentCard.hidden) openSheet();
   }
-  widePrompt.addEventListener('change', syncPromptDock);
+
+  /* Below 900px the command post collapses into a bottom sheet so the board
+     can own the viewport; the page itself never scrolls. */
+  const sheetQuery = window.matchMedia('(max-width: 899px)');
+  const sheetHandle = $('#sheetHandle');
+  function openSheet() {
+    if (!sheetQuery.matches) return;
+    document.body.classList.add('sheet-open');
+    sheetHandle.setAttribute('aria-expanded', 'true');
+  }
+  function closeSheet() {
+    document.body.classList.remove('sheet-open');
+    sheetHandle.setAttribute('aria-expanded', 'false');
+  }
+  sheetHandle.addEventListener('click', () => {
+    if (document.body.classList.contains('sheet-open')) closeSheet();
+    else openSheet();
+  });
+  if (sheetQuery.matches) openSheet();
+
+  /* The standings dock toggles from its header and autoscrolls to your row. */
+  function setStandingsOpen(open) {
+    standingsPanel.hidden = !open;
+    standingsToggle.setAttribute('aria-expanded', String(open));
+    if (!open) return;
+    const me = standingsPanel.querySelector('.player.me');
+    if (me) requestAnimationFrame(() => me.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+    requestAnimationFrame(renderTrend);
+  }
+  standingsToggle.addEventListener('click', () => setStandingsOpen(standingsPanel.hidden));
+
+  /* ---------------- themes ---------------- */
+  /* The picker switches six palettes: three dark, three light. */
+  const THEME_KEY = 'annex.theme';
+  const THEMES = ['forest', 'ocean', 'ember', 'parchment', 'daylight', 'mint'];
+  const themePick = $('#themePick');
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  function applyTheme(name) {
+    const theme = THEMES.includes(name) ? name : 'forest';
+    document.documentElement.dataset.theme = theme;
+    themePick.value = theme;
+    try { localStorage.setItem(THEME_KEY, theme); } catch (_) {}
+    if (themeMeta) themeMeta.content = themeColor('--bg') || '#101714';
+    renderTrend();
+  }
+  themePick.addEventListener('change', () => applyTheme(themePick.value));
+  applyTheme(document.documentElement.dataset.theme);
 
   /* ---------------- effects ---------------- */
   let toastTimer = null;
@@ -2117,36 +2432,6 @@
   `;
   document.head.appendChild(style);
 
-  // Sample a continuous height field and trace elevation lines across the map.
-  const canvas = $('#contours');
-  const ctx = canvas.getContext('2d');
-  function drawContours() {
-    const w = canvas.width = canvas.clientWidth;
-    const h = canvas.height = canvas.clientHeight;
-    const step = 8;
-    const heightAt = (x,y) => Math.sin(x/84 + Math.sin(y/62)) + Math.cos(y/74 - x/131) + .3*Math.sin((x+y)/31);
-    ctx.strokeStyle = 'rgba(150,205,220,.16)';
-    ctx.lineWidth = .8;
-    ctx.beginPath();
-    for (let y=0; y<h; y+=step) for (let x=0; x<w; x+=step) {
-      const corners = [[x,y],[x+step,y],[x+step,y+step],[x,y+step]];
-      const v = corners.map(([a,b]) => heightAt(a,b));
-      for(let level=Math.ceil(Math.min(...v)*5)/5; level<Math.max(...v); level+=.2) {
-        let first = true;
-        for(let i=0;i<4;i++) {
-          const j=(i+1)%4;
-          if ((v[i]<level)===(v[j]<level)) continue;
-          const t=(level-v[i])/(v[j]-v[i]);
-          const a=corners[i][0]+t*(corners[j][0]-corners[i][0]);
-          const b=corners[i][1]+t*(corners[j][1]-corners[i][1]);
-          if(first) ctx.moveTo(a,b); else ctx.lineTo(a,b);
-          first=!first;
-        }
-      }
-    }
-    ctx.stroke();
-  }
-  new ResizeObserver(drawContours).observe(canvas.parentElement);
   connect();
 })();
 </script>
