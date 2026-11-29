@@ -1099,25 +1099,55 @@ def region_distance(a, b):
                for c in REGIONS[a] for o in REGIONS[b])
 
 
+def capital_sites():
+    """Every capital already on the board, whichever path founded it."""
+    sites = set(TEAM_CAPITALS.values())
+    sites.update(p.capital for p in players.values() if p.capital is not None)
+    return sites
+
+
+def next_to_capital(root, capitals):
+    """True when this territory shares a border or a ferry route with a capital."""
+    return bool(ADJACENT[root] & capitals)
+
+
 def choose_capital_site():
-    """A free mainland territory, as far as possible from existing capitals."""
+    """A free territory, as far as possible from existing capitals.
+
+    Sites touching a capital (shared border or ferry route) are only used
+    once no spaced site is left, so capitals never start side by side while
+    the board still offers room.
+    """
     free = [r for r in REGIONS if tiles[r] is None]
     if not free:
         return None
+    capitals = capital_sites()
+    if capitals:
+        spaced = [r for r in free if not next_to_capital(r, capitals)]
+        if spaced:
+            free = spaced
     ordinary = [r for r in free if not OBJECTIVE_SET.intersection(REGIONS[r])]
     mainland = [r for r in ordinary if MAINLAND.intersection(REGIONS[r])]
     pool = mainland or ordinary or free
-    capitals = list(TEAM_CAPITALS.values())
     if not capitals:
         return random.choice(pool)
     return max(pool, key=lambda r: min(region_distance(r, cap) for cap in capitals))
 
 
 def spawn(player, make_capital=False):
-    """Place a player on the cheapest free territory and optionally crown it."""
+    """Place a player on the cheapest free territory and optionally crown it.
+
+    A newly founded capital avoids territories touching an existing capital,
+    so capitals stay apart while the board leaves any choice.
+    """
     free = [r for r in REGIONS if tiles[r] is None]
     if not free:
         return False
+    if make_capital:
+        capitals = capital_sites()
+        spaced = [r for r in free if not next_to_capital(r, capitals)]
+        if spaced:
+            free = spaced
     smallest = min(len(REGIONS[r]) for r in free)
     pool = [r for r in free if len(REGIONS[r]) == smallest]
     ordinary = [r for r in pool if not OBJECTIVE_SET.intersection(REGIONS[r])]
