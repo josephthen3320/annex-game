@@ -1,0 +1,7 @@
+# SQLite runtime database, recreated on first run
+annex.sqlite3
+annex.sqlite3-wal
+annex.sqlite3-shm
+
+# Python bytecode
+__pycache__/
