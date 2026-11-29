@@ -1,0 +1,2831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ANNEX.cs · Admin</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23d2fa69'/%3E%3Ctext x='16' y='23' font-size='20' font-family='sans-serif' text-anchor='middle' fill='%23172117'%3E%E2%97%88%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#101714" />
+<style>
+  :root {
+    --bg:#101714; --panel:#19211d; --panel-2:#29342d; --line:#3b473e;
+    --text:#eff2de; --muted:#b0bbaa; --accent:#d2fa69; --ok:#22c55e;
+    --bad:#ef4444; --gold:#ffd373;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    font-family: Barlow, "Segoe UI", sans-serif;
+    background: var(--bg); color: var(--text); font-size: 14px;
+  }
+  header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px clamp(16px, 4vw, 68px);
+    border-bottom: 1px solid var(--line);
+    background: #131b16; position: sticky; top: 0; z-index: 10;
+  }
+  header h1 { font-size: 24px; margin: 0; letter-spacing: -1.3px; display: flex; align-items: center; }
+  .mark {
+    display: inline-grid; place-items: center;
+    background: var(--accent); color: #172117;
+    width: 32px; height: 32px; border-radius: 7px;
+    margin-right: 9px; font-size: 30px;
+  }
+  .suffix { color: var(--accent); font-weight: 400; }
+  header .sub {
+    border-left: 1px solid var(--line); padding-left: 14px;
+    font-size: 14px; color: var(--muted);
+  }
+  header .meta { color: var(--muted); font-size: 12px; font-family: Consolas, monospace; }
+  header .spacer { margin-left: auto; }
+  header button { padding: 6px 14px; }
+  header .join-link {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 10px; border-radius: 8px;
+    background: var(--panel-2); border: 1px solid rgba(210, 250, 105, .45);
+    color: var(--accent); cursor: pointer;
+  }
+  header .join-link code {
+    font-family: Consolas, "Cascadia Code", monospace;
+    font-size: 14px; font-weight: 700; color: inherit;
+  }
+  header .join-link:hover { border-color: var(--accent); background: #32402f; }
+  header .join-link[hidden] { display: none; }
+  header .join-link.copied { border-color: var(--ok); color: var(--ok); }
+  header .join-link.copied::after { content: '✓'; font-weight: 700; }
+  .tabs {
+    display: flex; gap: 4px; padding: 10px clamp(16px, 4vw, 68px);
+    border-bottom: 1px solid var(--line);
+  }
+  .tab {
+    padding: 7px 16px; border-radius: 8px; border: 1px solid transparent;
+    background: transparent; color: var(--muted); cursor: pointer; font-size: 13px;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { background: var(--panel); border-color: var(--line); color: var(--accent); }
+  main { padding: 20px; max-width: 1200px; margin: 0 auto; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 12px; padding: 20px; margin-bottom: 16px;
+  }
+  .card h2 {
+    margin: 0 0 12px; font-size: 20px; letter-spacing: -.6px;
+    color: var(--text); font-weight: 650;
+  }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+  .stat { background: var(--panel-2); border-radius: 8px; padding: 12px; }
+  .stat .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  .stat .value { font-size: 22px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .stat .value small { font-size: 13px; color: var(--muted); font-weight: 400; }
+
+  button {
+    padding: 7px 14px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--panel-2); color: var(--text); cursor: pointer; font-size: 13px;
+    font-family: inherit;
+  }
+  button:hover { background: #32402f; }
+  button.primary { background: var(--accent); color: #172117; border-color: var(--accent); font-weight: 700; }
+  button.primary:hover { background: #c3ef5b; }
+  button.danger { background: #7f1d1d; color: #fecaca; border-color: #7f1d1d; }
+  button.danger:hover { background: #991b1b; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+
+  input, textarea, select {
+    background: var(--bg); color: var(--text);
+    border: 1px solid var(--line); border-radius: 8px;
+    padding: 8px 12px; font-size: 13px; font-family: inherit;
+    outline: none; width: 100%;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+  textarea.code { font-family: ui-monospace, "Cascadia Code", Menlo, monospace; font-size: 12px; line-height: 1.5; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+  tbody tr:hover { background: var(--panel-2); }
+  td.actions { text-align: right; white-space: nowrap; }
+  .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: middle; margin-right: 6px; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; background: var(--panel-2); border: 1px solid var(--line); }
+  .badge[hidden] { display: none; }
+  .badge.ok { color: var(--ok); border-color: var(--ok); }
+  .badge.warn { color: var(--gold); border-color: var(--gold); }
+  .badge.idle { color: var(--muted); }
+  .badge.bad { color: var(--bad); border-color: var(--bad); }
+
+  .gm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  #specBoard {
+    display: block; width: 100%; aspect-ratio: 4 / 3; max-height: 60vh;
+    background: #12333f; border: 1px solid var(--line); border-radius: 10px;
+  }
+  #specBoard .water { fill: #12333f; }
+  #specBoard .terr { stroke-width: .05; stroke-linejoin: round; transition: fill .3s; }
+  #specBoard .terr.contested { stroke: var(--gold); stroke-width: .12; animation: specPulse 1.1s ease-in-out infinite; }
+  @keyframes specPulse { 50% { opacity: .5; } }
+  #specBoard .ferry { stroke: rgba(190, 225, 240, .5); stroke-width: .03; stroke-dasharray: .12 .1; fill: none; }
+  #specBoard .attack { stroke-width: .07; stroke-dasharray: .14 .1; opacity: .9; }
+  #specBoard text { font-family: inherit; pointer-events: none; }
+  #specBoard .tname { fill: #eff2de; font-size: .26px; font-weight: 700; }
+  #specBoard .tmeta { fill: #b0bbaa; font-size: .2px; }
+  #specBoard .objective { fill: var(--gold); font-size: .32px; }
+  #specBoard .battle-mark { font-size: .5px; }
+  .spec-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+  .spec-legend .chip { display: flex; align-items: center; gap: 6px; }
+  .net-ping { font-variant-numeric: tabular-nums; }
+  .net-ping.good { color: var(--ok); }
+  .net-ping.warn { color: var(--gold); }
+  .net-ping.bad { color: var(--bad); }
+  .spec-clock { font-variant-numeric: tabular-nums; color: var(--gold); white-space: nowrap; }
+
+  .form-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .hint { color: var(--muted); font-size: 12px; line-height: 1.5; margin: 0 0 10px; }
+  .errors { color: var(--bad); font-size: 12px; margin-top: 8px; min-height: 16px; }
+  .ok { color: var(--ok); }
+
+  #loginView {
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(11, 17, 20, .94); backdrop-filter: blur(6px);
+    display: flex; align-items: center; justify-content: center;
+  }
+  #loginView.hidden { display: none; }
+  .login-box {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 16px; padding: 28px; width: min(380px, 90vw); text-align: center;
+  }
+  .login-box .brand {
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; font-weight: 700; letter-spacing: -1.3px;
+    margin-bottom: 16px;
+  }
+  .login-box h2 { margin: 0 0 6px; font-size: 14px; color: var(--muted); font-weight: 600; letter-spacing: .2px; }
+  .login-box p { color: var(--muted); font-size: 12px; line-height: 1.5; margin: 0 0 18px; }
+  .login-box input { margin-bottom: 10px; }
+  .login-box button { width: 100%; padding: 10px; }
+
+  #connDot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--bad); box-shadow: none; color: var(--bad);
+    transition: background .2s;
+  }
+  #connDot.online { background: var(--ok); color: var(--ok); }
+
+  .qprev {
+    display: flex; gap: 12px; padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .qprev:last-child { border-bottom: 0; }
+  .qprev .qn {
+    flex: 0 0 30px; height: 30px; border-radius: 50%;
+    background: var(--panel-2); display: flex; align-items: center;
+    justify-content: center; font-size: 12px; color: var(--muted);
+  }
+  .qprev .qbody { flex: 1; }
+  .qprev .qtext { font-size: 13px; line-height: 1.4; margin-bottom: 6px; }
+  .qprev .opts { display: flex; flex-wrap: wrap; gap: 6px; }
+  .qprev .opt {
+    font-size: 11px; padding: 2px 8px; border-radius: 999px;
+    background: var(--panel-2); border: 1px solid var(--line); color: var(--muted);
+  }
+  .qprev .opt.correct { color: var(--ok); border-color: var(--ok); }
+  .qprev .qexpl { font-size: 11px; color: var(--muted); margin-top: 6px; font-style: italic; }
+  .log-toolbar {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    margin-bottom: 10px;
+  }
+  .filter-chip {
+    padding: 5px 12px; border-radius: 999px;
+    border: 1px solid var(--line); background: transparent;
+    color: var(--muted); cursor: pointer; font-size: 12px;
+    transition: background .12s, color .12s, border-color .12s;
+  }
+  .filter-chip.active { background: var(--panel-2); color: var(--text); border-color: #57624d; }
+  .filter-chip:hover { border-color: var(--accent); }
+  .log-toolbar .spacer { flex: 1; }
+  .log-toolbar label { color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 4px; }
+  .log-toolbar label input { width: auto; }
+
+  .log-body {
+    background: var(--bg); border: 1px solid var(--line);
+    border-radius: 8px; padding: 6px 8px;
+    max-height: 60vh; overflow-y: auto;
+    font-size: 13px; line-height: 1.4;
+  }
+  .log-body::-webkit-scrollbar { width: 8px; }
+  .log-body::-webkit-scrollbar-thumb { background: #3b473e; border-radius: 4px; }
+
+  .log-recent { max-height: 280px; }
+
+  .log-entry {
+    display: flex; gap: 8px; align-items: flex-start;
+    padding: 5px 8px; border-radius: 6px;
+    border-left: 3px solid transparent;
+    animation: logIn .25s ease;
+  }
+  @keyframes logIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  .log-entry .time {
+    flex: 0 0 62px; color: var(--muted);
+    font-variant-numeric: tabular-nums; font-size: 11px;
+    padding-top: 2px; opacity: .7;
+  }
+  .log-entry .swatch {
+    width: 10px; height: 10px; border-radius: 3px;
+    margin-top: 4px; flex: 0 0 auto;
+  }
+  .log-entry .msg { flex: 1; word-break: break-word; }
+
+  .log-entry.kind-steal     { background: rgba(239,68,68,.08); border-left-color: #ef4444; }
+  .log-entry.kind-objective { background: rgba(251,191,36,.10); border-left-color: #fbbf24; }
+  .log-entry.kind-streak    { background: rgba(251,146,60,.08); border-left-color: #fb923c; }
+  .log-entry.kind-admin     { background: rgba(210,250,105,.08); border-left-color: #d2fa69; }
+  .log-entry.kind-system    { background: rgba(168,85,247,.08); border-left-color: #a855f7; }
+  .log-entry.kind-combat    { background: transparent; border-left-color: transparent; }
+  .log-entry.kind-capture   { background: transparent; border-left-color: transparent; }
+  .log-entry.kind-info      { background: transparent; border-left-color: transparent; }
+
+  .log-empty { color: var(--muted); font-size: 13px; padding: 12px; text-align: center; }
+  .tabs,.exports {flex-wrap:wrap}
+  .bank-layout {display:grid;grid-template-columns:minmax(240px,1fr) minmax(0,1.55fr);gap:16px;align-items:start}
+  .bar,.fields,.exports,.option-row {display:flex;align-items:center;gap:10px}.bar {justify-content:space-between;margin-bottom:12px}.bar h2{margin:0}
+  .question-list {max-height:62vh;overflow:auto;margin-top:12px}.question-list button {display:block;text-align:left;width:100%;margin:4px 0}
+  .question-list button[aria-current=true] {border-color:var(--accent)}.question-list small {display:block;margin-top:4px;color:var(--muted)}
+  .editor label {display:block;margin:12px 0}.editor label[hidden],[hidden]{display:none!important}.editor label input,.editor label select,.editor textarea {margin-top:5px}
+  .fields>label {flex:1}.editor fieldset{border:1px solid var(--line);border-radius:8px;margin:12px 0}.option-row{margin-bottom:8px}.option-row input:first-child{width:auto}
+  .exports a{color:var(--accent);padding:8px 0}.report-table{overflow-x:auto}.report-table caption{text-align:left;color:var(--muted);padding:6px 0}.form-row button {flex-shrink:0}
+  .cat-card .bar {margin-bottom:10px}.cat-card h2 .badge {margin-left:8px;font-size:11px;vertical-align:middle}
+  .category-list {display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 4px}
+  .cat-chip {padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;font-size:12px;display:inline-flex;align-items:center;gap:7px;font-family:inherit}
+  .cat-chip:hover {border-color:var(--accent)}
+  .cat-chip[aria-pressed="true"] {background:var(--panel-2);color:var(--text);border-color:var(--accent)}
+  .cat-chip .n {color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+  .cat-chip[aria-pressed="true"] .n {color:var(--accent)}
+  .cat-empty {color:var(--muted);font-size:12px}
+
+  /* ---------- god-view dashboard ---------- */
+  body.dash-active { overflow: hidden; }
+  body.dash-active main {
+    max-width: none; margin: 0;
+    padding: 10px clamp(12px, 2vw, 24px);
+    height: var(--dash-h, calc(100vh - 120px));
+    overflow: hidden;
+  }
+  #panel-dashboard { height: 100%; }
+  .god-dash {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(320px, 27vw, 400px);
+    gap: 12px; height: 100%; min-height: 0;
+  }
+  .dash-map {
+    position: relative; min-width: 0; min-height: 0;
+    border: 1px solid var(--line); border-radius: 12px;
+    background: #12333f; overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  /* GM controls sit in a toolbar strip above the map instead of floating over
+     it, so they never cover contested territory; the legend is a footer strip
+     for the same reason. */
+  .gm-bar {
+    flex: 0 0 auto;
+    display: flex; flex-wrap: wrap; align-items: center;
+    gap: 8px 10px; padding: 8px 12px;
+    background: #16201a; border-bottom: 1px solid var(--line);
+  }
+  .gm-bar .gm-actions { gap: 6px; margin-left: auto; }
+  .gm-bar button { padding: 5px 10px; font-size: 12px; }
+  .gm-bar .gm-hint {
+    flex: 1 1 240px; min-width: 0; margin: 0;
+    font-size: 11px; line-height: 1.35; color: var(--muted);
+  }
+  .map-canvas { position: relative; flex: 1 1 auto; min-height: 0; }
+  /* Inset the board so no territory ever touches the card border. */
+  .dash-map #specBoard {
+    position: absolute; top: 12px; left: 12px;
+    width: calc(100% - 24px); height: calc(100% - 24px);
+    aspect-ratio: auto; max-height: none;
+    border: 0; border-radius: 0;
+  }
+  /* The player legend is a footer strip, not an overlay, so it never hides
+     territory; it scrolls once a class is large. */
+  .map-legend {
+    flex: 0 0 auto;
+    padding: 6px 12px;
+    border-top: 1px solid var(--line);
+    background: #16201a;
+    max-height: 64px; overflow-y: auto;
+  }
+  .map-legend .spec-legend { margin: 0; gap: 4px 14px; font-size: 11px; }
+  .dash-side { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  .dash-side .card { margin: 0; padding: 12px 14px; }
+  .dash-side .card h2 { font-size: 15px; letter-spacing: 0; margin: 0; }
+  .dash-side .bar { margin-bottom: 8px; }
+  .dash-side .fold { padding: 0; overflow: hidden; }
+  .fold { flex: 0 0 auto; }
+  .fold > summary {
+    list-style: none; cursor: pointer;
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 14px; font-size: 13px; font-weight: 600;
+  }
+  .fold > summary::-webkit-details-marker { display: none; }
+  .fold > summary::before {
+    content: '▸'; color: var(--accent); font-size: 11px;
+    transition: transform .15s;
+  }
+  .fold[open] > summary::before { transform: rotate(90deg); }
+  .fold > summary > span:first-of-type { flex: 1; }
+  .fold > summary:hover { background: rgba(255, 255, 255, .03); }
+  .fold-body { border-top: 1px solid var(--line); max-height: 230px; overflow: auto; padding: 4px 0; }
+  .fold-empty { color: var(--muted); font-size: 12px; padding: 12px; text-align: center; }
+  .attack-row { display: flex; gap: 8px; align-items: flex-start; padding: 7px 14px; }
+  .attack-row + .attack-row, .net-row + .net-row { border-top: 1px solid rgba(59, 71, 62, .55); }
+  .attack-main { min-width: 0; flex: 1; }
+  .attack-title, .net-main { font-size: 12.5px; line-height: 1.35; overflow-wrap: anywhere; }
+  .attack-sub, .net-meta { color: var(--muted); font-size: 11px; line-height: 1.4; }
+  .attack-row .swatch { margin-top: 3px; }
+  .arrow { color: var(--accent); }
+  .net-row { padding: 7px 14px; }
+  .net-main { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .net-remote { color: var(--muted); font-size: 11px; font-family: Consolas, monospace; }
+  .net-ping-row { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .net-ping-row .net-ping { font-weight: 600; }
+  .net-meta { margin-top: 2px; }
+  .log-card { display: flex; flex-direction: column; flex: 1 1 160px; min-height: 120px; }
+  .log-card .log-toolbar { margin-bottom: 6px; gap: 4px; }
+  .log-card .log-toolbar label { font-size: 11px; }
+  .log-card .filter-chip { padding: 3px 8px; font-size: 11px; }
+  .log-card .log-body { flex: 1; min-height: 0; max-height: none; }
+  .broadcast-card { flex: 0 0 auto; }
+  .broadcast-card .form-row { margin-bottom: 0; gap: 6px; }
+  .broadcast-card #broadcastMsg { min-width: 0; }
+  .broadcast-card select { width: auto; max-width: 120px; }
+  .broadcast-card .urgent { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
+  .broadcast-card .urgent input { width: auto; }
+  .broadcast-card .errors { min-height: 0; margin-top: 4px; }
+  .players-btn { display: flex; align-items: center; gap: 6px; }
+  .players-btn[hidden] { display: none; }
+  .players-btn .badge { font-size: 10px; padding: 1px 7px; }
+  .modal {
+    position: fixed; inset: 0; z-index: 120;
+    background: rgba(5, 10, 8, .62); backdrop-filter: blur(3px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .modal.hidden { display: none; }
+  .modal-panel {
+    width: min(900px, 94vw); max-height: 84vh; overflow: auto;
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 16px; padding: 20px;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .5);
+  }
+  .players-panel h2 { font-size: 18px; }
+  .trend { margin: 4px 0 14px; }
+  .trend-head { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); }
+  #adminTrendChart { display: block; width: 100%; height: auto; margin-top: 6px; background: rgba(0,0,0,.18); border: 1px solid var(--line); border-radius: 8px; }
+
+  /* Session mode: header badge, mode cards, roster editor */
+  #modeBadge { text-transform: uppercase; letter-spacing: .08em; }
+  .teams-panel { width: min(1040px, 96vw); }
+  .teams-panel h2 { font-size: 18px; }
+  .teams-panel h3 { margin: 0 0 6px; font-size: 11px; letter-spacing: 1.1px; text-transform: uppercase; color: var(--muted); }
+  .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 2px 0 10px; }
+  .mode-card { display: flex; flex-direction: column; gap: 3px; padding: 11px 14px; text-align: left;
+    border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); cursor: pointer; }
+  .mode-card:hover:not(:disabled) { background: #32402f; }
+  .mode-card[aria-checked="true"], .mode-card[aria-checked="true"]:hover {
+    border-color: var(--accent); background: rgba(210, 250, 105, .09);
+    box-shadow: inset 0 0 0 1px var(--accent); }
+  .mode-card strong { font-size: 14px; }
+  .mode-card span { color: var(--muted); font-size: 12px; line-height: 1.45; }
+  .mode-card .mode-tag { display: none; color: var(--accent); font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .08em; }
+  .mode-card[aria-checked="true"] .mode-tag { display: inline; }
+  .mode-card:disabled { opacity: .6; cursor: progress; }
+  @media(max-width:720px){ .mode-switch { grid-template-columns: 1fr; } }
+  .team-workspace[hidden], .individual-panel[hidden] { display: none; }
+  .mode-note { margin: 0 0 8px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+  /* While a name is picked, team cards read as drop targets. */
+  .team-workspace.picking .team-card { cursor: copy; }
+  .team-workspace.picking .team-card:hover { border-color: var(--accent); background: rgba(210, 250, 105, .07); }
+  .team-workspace.picking-seat .roster-tray:hover { border-color: var(--accent); }
+  .teams-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .teams-bar .spacer { flex: 1 1 auto; }
+  .roster-tray { border: 1px dashed var(--line); border-radius: 10px; padding: 8px 10px;
+    margin-bottom: 12px; background: rgba(0, 0, 0, .16); }
+  .roster-tray.drop-hot { border-color: var(--accent); background: rgba(210, 250, 105, .08); }
+  .roster-tray .bar { margin-bottom: 2px; }
+  .roster-tray .bar h3 { margin: 0; }
+  .tray-chips { display: flex; flex-wrap: wrap; gap: 5px; min-height: 24px; margin: 6px 0 4px; }
+  .tray-hint { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+  .roster-draft { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .roster-draft:empty { display: none; }
+  .team-card { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 10px;
+    background: var(--panel-2); border: 1px solid var(--line); border-left-width: 5px; }
+  .team-card.drop-hot { border-color: var(--accent); background: rgba(210, 250, 105, .08); }
+  .team-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .team-card .team-head { display: flex; gap: 6px; align-items: center; }
+  .team-card .team-head input { flex: 1 1 auto; min-width: 0; }
+  .team-card .team-meta { color: var(--muted); font-size: 11px; }
+  .team-card .team-meta.full { color: var(--gold); }
+  .seat-chips { display: flex; flex-wrap: wrap; gap: 5px; min-height: 22px; align-content: flex-start; }
+  .seat-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 999px;
+    background: var(--panel); border: 1px solid var(--line); font-size: 12px; }
+  .seat-chip.draggable { cursor: grab; }
+  .seat-chip.draggable:active { cursor: grabbing; }
+  .seat-chip.dragging { opacity: .35; }
+  .seat-chip.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .seat-chip[data-state="online"] { border-color: var(--ok); }
+  .seat-chip[data-state="claimed"] { border-color: var(--gold); }
+  .seat-chip[data-state="reserved"] { border-color: var(--accent); }
+  .seat-chip small { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .05em; }
+  .seat-chip button { padding: 0 4px; font-size: 11px; line-height: 1.4; }
+  .seat-add { display: flex; gap: 6px; }
+  .seat-add input { flex: 1 1 auto; min-width: 0; }
+  .roster-empty { color: var(--muted); font-size: 13px; }
+  .individual-panel h3 { margin-bottom: 6px; }
+  .individual-panel p { margin: 0 0 6px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+  .roster-paste { padding: 10px 14px; background: var(--panel-2); }
+  .roster-paste summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+  .roster-paste textarea { margin-top: 10px; }
+  /* Reserve the status band so a status line never shoves the team bar down. */
+  .teams-panel .errors, .teams-panel .ok {
+    margin: 0; font-size: 12px; line-height: 17px;
+    min-height: 17px; max-height: 34px; overflow-y: auto; }
+  .teams-panel .errors { margin-top: 8px; }
+  .teams-panel .ok { margin-bottom: 6px; }
+
+  @media(max-width:900px){
+    body.dash-active { overflow: auto; }
+    body.dash-active main { height: auto; overflow: visible; }
+    .god-dash { grid-template-columns: 1fr; height: auto; }
+    .dash-map { min-height: 56vh; }
+    .log-card .log-body { max-height: 280px; }
+  }
+  @media(max-width:1200px){header .meta{display:none}}
+  @media(max-width:720px){.bank-layout{grid-template-columns:1fr}.question-list{max-height:180px}.tabs{padding:8px}.tab{padding:6px}main{padding:10px}header .sub,header .meta,header .join-link{display:none}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1><span class="mark" aria-hidden="true">◈</span> ANNEX<span class="suffix">.cs</span></h1>
+  <span class="sub">Game master console</span>
+  <span id="modeBadge" class="badge idle" hidden>individual</span>
+  <span class="meta" id="serverMeta"></span>
+  <button type="button" class="join-link" id="joinLink" hidden
+          aria-label="Students join address — click to copy"
+          title="Click to copy the address students open in their browser"><code id="joinUrl">—</code></button>
+  <span class="spacer"></span>
+  <button id="teamsBtn" class="players-btn" aria-controls="teamsView" aria-expanded="false" hidden>Mode &amp; teams <span id="teamCount" class="badge idle">0</span></button>
+  <button id="playersBtn" class="players-btn" aria-controls="playersView" aria-expanded="false" hidden>Players <span id="playerCount" class="badge idle">0</span></button>
+  <div id="connDot" title="polling status"></div>
+  <button id="logoutBtn" hidden>Logout</button>
+</header>
+
+<!-- Login -->
+<div id="loginView">
+  <div class="login-box">
+    <div class="brand"><span class="mark" aria-hidden="true">◈</span> ANNEX<span class="suffix">.cs</span></div>
+    <h2>Game master login</h2>
+    <p>Open the one-click login link printed in the server console, or paste the admin token.<br>Or set <code>ADMIN_TOKEN</code> before starting the server.</p>
+    <input id="tokenInput" type="password" placeholder="Admin token" autocomplete="off" />
+    <button id="loginBtn" class="primary">Login</button>
+    <div id="loginError" class="errors"></div>
+  </div>
+</div>
+
+<!-- Dashboard -->
+<div id="dashView" hidden>
+  <div class="tabs">
+    <button class="tab active" data-tab="dashboard">Dashboard</button>
+    <button class="tab" data-tab="questions">Questions</button>
+    <button class="tab" data-tab="results">Class results</button>
+  </div>
+
+  <main>
+    <!-- DASHBOARD (god view) -->
+    <section class="panel active" id="panel-dashboard">
+      <div class="god-dash">
+        <div class="dash-map">
+          <div class="gm-bar">
+            <span id="gmPhase" class="badge idle">—</span>
+            <span id="specStatus" class="badge idle">connecting…</span>
+            <p class="gm-hint" id="gmHint"></p>
+            <div class="gm-actions">
+              <button id="startBtn" class="primary">▶ Start session</button>
+              <button id="pauseBtn">⏸ Pause</button>
+              <button id="resumeBtn">▶ Resume</button>
+              <button id="stopBtn" class="danger">⏹ Stop</button>
+              <button id="restartBtn">🔄 Restart</button>
+              <button id="newSessionBtn" class="danger">🗺 New session / map</button>
+            </div>
+          </div>
+          <div class="map-canvas">
+            <svg id="specBoard" viewBox="0 0 20 15" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Live game board"></svg>
+          </div>
+          <div class="map-legend">
+            <div class="spec-legend" id="specLegend"><span>No players yet.</span></div>
+          </div>
+        </div>
+        <aside class="dash-side">
+          <details class="card fold" id="attacksCard" open>
+            <summary><span>Attacks in progress</span><span id="attackCount" class="badge idle">0</span></summary>
+            <div class="fold-body" id="battleBody"><div class="fold-empty">No attacks in progress.</div></div>
+          </details>
+          <details class="card fold" id="networkCard">
+            <summary><span>Network</span><span id="netCount" class="badge idle">0</span></summary>
+            <div class="fold-body" id="netBody"><div class="fold-empty">No clients connected.</div></div>
+          </details>
+          <section class="card log-card">
+            <div class="bar"><h2>Game log</h2><button id="logClear">Clear</button></div>
+            <div class="log-toolbar">
+              <button class="filter-chip active" data-kinds="steal,objective">⚔️ Fights</button>
+              <button class="filter-chip active" data-kinds="capture">🎯 Captures</button>
+              <button class="filter-chip active" data-kinds="combat">💬 Combat</button>
+              <button class="filter-chip active" data-kinds="streak">🔥 Streaks</button>
+              <button class="filter-chip active" data-kinds="admin,system,info">⚙️ Admin</button>
+              <span class="spacer"></span>
+              <label><input type="checkbox" id="logAutoScroll" checked /> Auto-scroll</label>
+            </div>
+            <div id="logBody" class="log-body">
+              <div class="log-empty">No events yet.</div>
+            </div>
+          </section>
+          <section class="card broadcast-card">
+            <div class="bar"><h2>Broadcast</h2>
+              <label class="urgent"><input type="checkbox" id="broadcastUrgent" /> Urgent</label>
+            </div>
+            <div class="form-row">
+              <input id="broadcastMsg" placeholder="Message to players…" maxlength="200" />
+              <select id="broadcastTarget" aria-label="Broadcast target"><option value="">Everyone</option></select>
+              <button class="primary" id="broadcastBtn">Send</button>
+            </div>
+            <div class="errors" id="broadcastError"></div>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <!-- QUESTIONS -->
+    <section class="panel" id="panel-questions">
+      <section class="card cat-card">
+        <div class="bar">
+          <h2>Categories in play <span id="catSummary" class="badge idle">—</span></h2>
+          <span class="exports">
+            <button type="button" id="catAll">Select all</button>
+            <button type="button" id="catNone">Clear</button>
+            <button type="button" id="catSave" class="primary">Save categories</button>
+          </span>
+        </div>
+        <p class="hint">Players only draw questions from the checked categories. Saving reshuffles the draw decks, and the choice is remembered across restarts.</p>
+        <div class="category-list" id="categoryList"></div>
+        <div class="errors" id="catError" role="alert"></div><div class="ok" id="catSuccess" role="status"></div>
+      </section>
+      <div class="bank-layout">
+        <div class="card"><div class="bar"><h2>Question bank</h2><span class="exports"><button id="qSeed" title="Add questions from questions.json that are missing from the bank">Load sample questions</button><button id="qReplace" title="Archive every question in the bank and load questions.json instead">Replace bank from file</button><button id="qNew">New question</button></span></div>
+          <input type="search" id="qSearch" aria-label="Filter questions" placeholder="Search by question or category">
+          <div id="questionList" class="question-list"></div>
+        </div>
+        <form class="card editor" id="questionForm">
+          <h2 id="editorHeading">New question</h2>
+          <label>Question<textarea id="qPrompt" rows="3" required></textarea></label>
+          <div class="fields"><label>Format<select id="qType"><option value="choice">Single choice</option><option value="multi">Select all that apply</option><option value="text">Short answer</option><option value="fill">Fill in the blanks</option><option value="trace">Trace table</option><option value="code">One-line code</option><option value="order">Order the steps</option></select></label>
+          <label>Tier<select id="qTier"><option value="1">1 · Outpost</option><option value="2">2 · Depot</option><option value="3">3 · Citadel</option></select></label></div>
+          <label>Category<input id="qTopic" list="qTopicOptions" maxlength="60" placeholder="Pick a category or type a new one"><datalist id="qTopicOptions"></datalist></label>
+          <fieldset id="optionFields"><legend id="rowsLegend">Options and answer key</legend><p class="hint" id="rowsHint">Mark each correct answer.</p><div id="optionRows"></div><button type="button" id="addOption">Add option</button></fieldset>
+          <label id="textField" hidden>Correct answer<input id="qTextAnswer"></label>
+          <label id="tableField" hidden>Trace table (JSON)<textarea id="qTable" rows="7" placeholder='{"columns": ["Step", "i", "total"], "rows": [[1, "0", "0"], [2, null, null]]}'></textarea><span class="hint">Empty cells (null or "") are the blanks players fill in.</span></label>
+          <label>Explanation<textarea id="qExplanation" rows="2"></textarea></label>
+          <div class="form-row"><button class="primary" id="qSave">Save question</button><button type="button" id="qArchive" hidden>Archive question</button></div>
+          <div class="errors" id="qErrors" role="alert"></div><div class="ok" id="qSuccess" role="status"></div>
+        </form>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-results">
+      <div class="card"><h2>Class results</h2>
+        <div class="form-row"><label for="resultGame">Game</label><select id="resultGame"></select><button id="reportRefresh">Refresh</button></div>
+        <form class="form-row" id="labelForm"><input id="classLabel" aria-label="Class or session name" placeholder="Class or session name" required maxlength="100"><button>Save name</button></form>
+        <p class="hint">Restarting the session or starting a new one begins a new game. Previous results stay available here.</p>
+        <div class="exports"><a id="studentExport">Download student results (CSV)</a><a id="attemptExport">Download individual attempts (CSV)</a></div>
+        <div id="reportError" class="errors" role="alert"></div>
+      </div>
+      <div id="reportContent"></div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Players overlay -->
+<div id="playersView" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="playersTitle">
+  <div class="modal-panel players-panel">
+    <div class="bar"><h2 id="playersTitle">Players</h2><button id="playersClose" aria-label="Close players">✕</button></div>
+    <p class="hint" id="playersHint">Updates every 2 seconds. Kick removes a player and frees their tiles. Reset streak drops their combo without disconnecting.</p>
+    <div class="trend">
+      <div class="trend-head"><span>Points over time</span><span id="adminTrendMeta"></span></div>
+      <svg id="adminTrendChart" viewBox="0 0 600 130" role="img" aria-label="Points over time"></svg>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th></th><th>Name</th><th>Team</th><th>Score</th><th>Tiles</th><th>⭐</th>
+          <th>🔥</th><th>Seat</th><th>Online</th><th>State</th><th></th>
+        </tr>
+      </thead>
+      <tbody id="playersBody">
+        <tr><td colspan="11" style="color:var(--muted)">No players connected.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Teams / roster overlay -->
+<div id="teamsView" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="teamsTitle">
+  <div class="modal-panel teams-panel">
+    <div class="bar"><h2 id="teamsTitle">Session mode &amp; teams</h2><button id="teamsClose" aria-label="Close session mode">✕</button></div>
+    <div class="mode-switch" id="modeSwitch" role="radiogroup" aria-label="Session mode">
+      <button type="button" class="mode-card" data-mode="individual" role="radio" aria-checked="false">
+        <strong>Individual</strong>
+        <span>Each student types a free name. Every player owns their own land, supply and score.</span>
+        <span class="mode-tag">current mode</span>
+      </button>
+      <button type="button" class="mode-card" data-mode="team" role="radio" aria-checked="false">
+        <strong>Teams</strong>
+        <span>Students claim a name you preload. Land, capital and score belong to the whole team.</span>
+        <span class="mode-tag">current mode</span>
+      </button>
+    </div>
+    <p class="mode-note">Switching modes clears the board, redraws territory names and starts a new round — the round you just finished stays in Class results.</p>
+    <p class="hint" id="teamsHint">Students type any free name when they join.</p>
+    <div class="errors" id="teamsError" role="alert"></div><div class="ok" id="teamsOk" role="status"></div>
+
+    <div id="teamWorkspace" class="team-workspace" hidden>
+      <div class="teams-bar">
+        <h3>Teams</h3>
+        <span id="rosterDirtyFlag" class="badge warn" hidden>unsaved</span>
+        <span class="spacer"></span>
+        <button type="button" id="teamAdd">Add team</button>
+        <button type="button" id="rosterReleaseAll" class="danger">Release all names</button>
+        <button type="button" id="rosterSave" class="primary">Save roster</button>
+      </div>
+      <div class="roster-tray" id="rosterTray">
+        <div class="bar"><h3>Unassigned names</h3><span id="trayCount" class="badge idle">0</span><span class="spacer"></span><button type="button" id="trayClear">Clear</button></div>
+        <div class="tray-chips" id="trayChips"></div>
+        <p class="tray-hint" id="trayHint">Names waiting here are not on the server yet — drag one into a team card, or tap a name then tap a team. Dragging a team name back here takes it off the team.</p>
+      </div>
+      <div id="rosterDraft" class="roster-draft"></div>
+      <details class="card roster-paste">
+        <summary>Paste a class list</summary>
+        <p class="hint" style="margin-top:8px">One student per line. A bare name lands in Unassigned; <code>Name, Team</code> assigns it straight to that team.</p>
+        <textarea id="pasteBox" rows="4" placeholder="Ada&#10;Grace&#10;Linus, Auroria"></textarea>
+        <div class="form-row" style="margin-top:8px"><button type="button" id="pasteApply">Add names</button><span class="hint" id="pasteInfo" style="margin:0"></span></div>
+      </details>
+    </div>
+
+    <div id="individualPanel" class="card individual-panel" hidden>
+      <h3>Individual mode is on</h3>
+      <p>Students type any free name when they join — the team roster is not used and stays hidden.</p>
+      <p id="rosterSummary"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+const $ = (s) => document.querySelector(s);
+const state = {
+  authed: false,
+  stats: null,
+  questions: null,
+  topics: [],
+  pendingTopics: new Set(),
+  pollTimer: null,
+  broadcastTimer: null,
+  lastEventId: 0,
+  events: [],
+  logFilters: new Set(['steal', 'objective', 'capture', 'combat', 'streak', 'admin', 'system', 'info']),
+  eventPollTimer: null,
+  network: [],
+  phase: 'lobby',
+  spec: null,
+  joinUrls: [],
+};
+
+// -------- API helper --------
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    ...opts,
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+  });
+  if (res.status === 401) {
+    state.authed = false;
+    renderAuth();
+    throw new Error('unauthorized');
+  }
+  const ct = res.headers.get('Content-Type') || '';
+  const data = ct.includes('application/json') ? await res.json() : {};
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+// -------- auth --------
+async function checkAuth() {
+  try {
+    const data = await api('/api/admin/me');
+    state.authed = !!data.authed;
+  } catch {
+    state.authed = false;
+  }
+  renderAuth();
+  if (state.authed) {
+    showTab('dashboard');
+    startPolling();
+    connectSpectator();
+    loadQuestions(true);
+  }
+}
+
+function renderAuth() {
+  $('#loginView').classList.toggle('hidden', state.authed);
+  $('#dashView').hidden = !state.authed;
+  $('#logoutBtn').hidden = !state.authed;
+  $('#playersBtn').hidden = !state.authed;
+  $('#teamsBtn').hidden = !state.authed;
+  if (!state.authed) {
+    stopPolling();
+    closePlayers();
+    closeTeams(true);
+    document.body.classList.remove('dash-active');
+  }
+}
+
+async function doLogin() {
+  const token = $('#tokenInput').value.trim();
+  if (!token) return;
+  $('#loginError').textContent = '';
+  $('#loginBtn').disabled = true;
+  try {
+    await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ token }) });
+    state.authed = true;
+    $('#tokenInput').value = '';
+    renderAuth();
+    showTab('dashboard');
+    startPolling();
+    connectSpectator();
+    await loadQuestions(true);
+  } catch (e) {
+    $('#loginError').textContent = e.message === 'unauthorized'
+      ? 'Invalid token.' : (e.message || 'Login failed.');
+  } finally {
+    $('#loginBtn').disabled = false;
+  }
+}
+
+function consumeLoginLink() {
+  const params = new URLSearchParams(location.hash.replace(/^#/, ''));
+  const token = params.get('token');
+  if (!token) return false;
+  // Fragments never reach the server; scrub it from the address bar at once.
+  history.replaceState(null, '', location.pathname);
+  $('#tokenInput').value = token;
+  doLogin().then(() => { if (!state.authed) checkAuth(); });
+  return true;
+}
+
+async function doLogout() {
+  try { await api('/api/admin/logout', { method: 'POST', body: '{}' }); } catch {}
+  state.authed = false;
+  state.stats = null;
+  state.questions = null;
+  state.events = [];
+  state.lastEventId = 0;
+  topicsDirty = false;
+  state.pendingTopics = new Set();
+  disconnectSpectator();
+  renderAuth();
+}
+
+// -------- polling --------
+function startPolling() {
+  stopPolling();
+  state.pollTimer = setInterval(pollStats, 2000);
+  pollStats();
+  startEventPolling();
+}
+function stopPolling() {
+  if (state.pollTimer) clearInterval(state.pollTimer);
+  state.pollTimer = null;
+  stopEventPolling();
+  $('#connDot').classList.remove('online');
+}
+
+function startEventPolling() {
+  stopEventPolling();
+  state.eventPollTimer = setInterval(pollEvents, 1500);
+  pollEvents();
+}
+function stopEventPolling() {
+  if (state.eventPollTimer) clearInterval(state.eventPollTimer);
+  state.eventPollTimer = null;
+}
+
+// -------- spectator WebSocket --------
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const specUi = { paths: {}, names: {}, metas: {}, attacks: null };
+
+function setSpecStatus(online) {
+  const el = $('#specStatus');
+  if (!el) return;
+  el.textContent = online ? 'live' : 'offline';
+  el.className = 'badge ' + (online ? 'ok' : 'bad');
+}
+
+function connectSpectator() {
+  if (!state.authed) return;
+  disconnectSpectator();
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const ws = new WebSocket(`${proto}//${location.host}`);
+  state.spec = { ws, connected: false, retry: null, gridW: 20, gridH: 15,
+    mask: [], regions: {}, tiers: {}, seaLinks: [], objectives: new Set(),
+    names: {}, values: {}, tiles: [], players: [], walls: {}, capitals: {},
+    mode: 'individual', teams: [], seats: [],
+    battles: [], phase: 'lobby', history: [] };
+  ws.onopen = () => {
+    if (!state.spec) return;
+    state.spec.connected = true;
+    setSpecStatus(true);
+  };
+  ws.onmessage = (ev) => {
+    let msg;
+    try { msg = JSON.parse(ev.data); } catch { return; }
+    specMessage(msg);
+  };
+  ws.onclose = () => {
+    if (!state.spec) return;
+    state.spec.connected = false;
+    setSpecStatus(false);
+    state.spec.retry = setTimeout(() => { if (state.authed) connectSpectator(); }, 2500);
+  };
+  ws.onerror = () => {};
+}
+
+function disconnectSpectator() {
+  if (!state.spec) return;
+  if (state.spec.retry) clearTimeout(state.spec.retry);
+  const ws = state.spec.ws;
+  state.spec = null;
+  if (ws) { ws.onclose = null; try { ws.close(); } catch {} }
+}
+
+function specGeometry(spec, msg) {
+  if (msg.grid) { spec.gridW = msg.grid.w; spec.gridH = msg.grid.h; }
+  if (Array.isArray(msg.mask)) spec.mask = msg.mask;
+  if (msg.regions) spec.regions = msg.regions;
+  if (msg.tiers) spec.tiers = msg.tiers;
+  if (msg.seaLinks) spec.seaLinks = msg.seaLinks;
+  if (Array.isArray(msg.objectives)) spec.objectives = new Set(msg.objectives);
+  if (msg.names) spec.names = msg.names;
+  if (msg.values) spec.values = msg.values;
+  if (msg.capitals) spec.capitals = msg.capitals;
+  if (msg.mode) spec.mode = msg.mode;
+  if (Array.isArray(msg.teams)) spec.teams = msg.teams;
+  if (Array.isArray(msg.seats)) spec.seats = msg.seats;
+  if (msg.phase) { spec.phase = msg.phase; state.phase = msg.phase; }
+}
+
+function specMessage(msg) {
+  if (!state.spec) return;
+  if (msg.type === 'hello' || msg.type === 'newMap') {
+    specGeometry(state.spec, msg);
+    state.spec.history = Array.isArray(msg.history) ? msg.history : [];
+    buildSpecBoard();
+    if (msg.type === 'newMap') applySpecState(msg);
+    renderAdminTrend();
+  } else if (msg.type === 'state') {
+    applySpecState(msg);
+  }
+}
+
+function applySpecState(msg) {
+  const spec = state.spec;
+  if (!spec) return;
+  specGeometry(spec, msg);
+  if (Array.isArray(msg.tiles)) spec.tiles = msg.tiles;
+  if (Array.isArray(msg.players)) spec.players = msg.players;
+  if (msg.walls) spec.walls = msg.walls;
+  if (msg.sample) mergeAdminSample(msg.sample);
+  spec.battles = Array.isArray(msg.battles) ? msg.battles : [];
+  renderSpecBoard();
+  renderSpecLegend();
+  renderSpecBattles();
+  renderControls();
+  renderAdminTrend();
+}
+
+function specOutline(cells) {
+  const w = state.spec.gridW, h = state.spec.gridH;
+  const inside = new Set(cells);
+  const next = new Map();
+  const add = (a, b) => {
+    const key = a.join(',');
+    if (!next.has(key)) next.set(key, []);
+    next.get(key).push(b);
+  };
+  for (const c of cells) {
+    const x = c % w, y = Math.floor(c / w);
+    if (y === 0 || !inside.has(c - w)) add([x + 1, y], [x, y]);
+    if (x === w - 1 || !inside.has(c + 1)) add([x + 1, y + 1], [x + 1, y]);
+    if (y === h - 1 || !inside.has(c + w)) add([x, y + 1], [x + 1, y + 1]);
+    if (x === 0 || !inside.has(c - 1)) add([x, y], [x, y + 1]);
+  }
+  const loops = [];
+  while (next.size) {
+    const startKey = next.keys().next().value;
+    const [sx, sy] = startKey.split(',').map(Number);
+    const loop = [[sx, sy]];
+    let [cx, cy] = [sx, sy];
+    for (let guard = cells.length * 4; guard > 0; guard--) {
+      const cands = next.get(cx + ',' + cy);
+      if (!cands || !cands.length) break;
+      const [nx, ny] = cands.pop();
+      if (!cands.length) next.delete(cx + ',' + cy);
+      cx = nx; cy = ny;
+      if (cx === sx && cy === sy) break;
+      loop.push([cx, cy]);
+    }
+    if (loop.length >= 3) loops.push(loop);
+  }
+  return loops;
+}
+
+function specSmooth(points) {
+  let pts = points;
+  for (let k = 0; k < 2; k++) {
+    const out = [];
+    for (let i = 0; i < pts.length; i++) {
+      const [ax, ay] = pts[i];
+      const [bx, by] = pts[(i + 1) % pts.length];
+      out.push([ax * .75 + bx * .25, ay * .75 + by * .25]);
+      out.push([ax * .25 + bx * .75, ay * .25 + by * .75]);
+    }
+    pts = out;
+  }
+  return pts;
+}
+
+function specCentre(cells) {
+  const w = state.spec.gridW;
+  let sx = 0, sy = 0;
+  for (const c of cells) { sx += c % w + .5; sy += Math.floor(c / w) + .5; }
+  return [sx / cells.length, sy / cells.length];
+}
+
+function specText(parent, cls, x, y, text) {
+  const el = document.createElementNS(SVG_NS, 'text');
+  el.setAttribute('class', cls);
+  el.setAttribute('x', x.toFixed(2));
+  el.setAttribute('y', y.toFixed(2));
+  el.setAttribute('text-anchor', 'middle');
+  el.textContent = text;
+  parent.append(el);
+  return el;
+}
+
+function buildSpecBoard() {
+  const spec = state.spec;
+  const svg = $('#specBoard');
+  if (!spec || !svg) return;
+  const w = spec.gridW, h = spec.gridH;
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  svg.replaceChildren();
+  specUi.paths = {}; specUi.names = {}; specUi.metas = {};
+
+  const water = document.createElementNS(SVG_NS, 'rect');
+  water.setAttribute('class', 'water');
+  water.setAttribute('width', w);
+  water.setAttribute('height', h);
+  svg.append(water);
+
+  for (const [a, b] of spec.seaLinks) {
+    const cellsA = spec.regions[a], cellsB = spec.regions[b];
+    if (!cellsA || !cellsB) continue;
+    const [ax, ay] = specCentre(cellsA);
+    const [bx, by] = specCentre(cellsB);
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('class', 'ferry');
+    path.setAttribute('d', `M ${ax.toFixed(2)} ${ay.toFixed(2)} L ${bx.toFixed(2)} ${by.toFixed(2)}`);
+    svg.append(path);
+  }
+
+  const regionsG = document.createElementNS(SVG_NS, 'g');
+  const attacksG = document.createElementNS(SVG_NS, 'g');
+  const labelsG = document.createElementNS(SVG_NS, 'g');
+  svg.append(regionsG, attacksG, labelsG);
+  specUi.attacks = attacksG;
+
+  for (const [key, cells] of Object.entries(spec.regions)) {
+    const root = Number(key);
+    const path = document.createElementNS(SVG_NS, 'path');
+    const d = specOutline(cells).map(specSmooth).map(loop =>
+      'M' + loop.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join(' L') + 'Z').join(' ');
+    path.setAttribute('d', d);
+    path.setAttribute('class', 'terr');
+    path.dataset.root = root;
+    path.append(document.createElementNS(SVG_NS, 'title'));
+    regionsG.append(path);
+    specUi.paths[root] = path;
+
+    const [cx, cy] = specCentre(cells);
+    specUi.names[root] = specText(labelsG, 'tname', cx, cy, spec.names[root] || '');
+    specUi.metas[root] = specText(labelsG, 'tmeta', cx, cy + .24, '');
+    for (const cell of cells) {
+      if (!spec.objectives.has(cell)) continue;
+      specText(labelsG, 'objective', cell % w + .5, Math.floor(cell / w) + .72, '★');
+    }
+  }
+  renderSpecBoard();
+}
+
+function specOwner(spec, fid) {
+  // tiles hold a player id in individual mode and a team id in team mode.
+  if (fid === null || fid === undefined) return null;
+  if (spec.mode === 'team') return (spec.teams || []).find(t => t.id === fid) || null;
+  return (spec.players || []).find(p => p.id === fid) || null;
+}
+
+function renderSpecBoard() {
+  const spec = state.spec;
+  if (!spec || !specUi.attacks) return;
+  const byId = new Map(spec.players.map(p => [p.id, p]));
+  const contested = new Set(spec.battles.map(b => b.root));
+  const capitalRoots = new Set(Object.values(spec.capitals).filter(v => v !== null && v !== undefined));
+  for (const [rootStr, path] of Object.entries(specUi.paths)) {
+    const root = Number(rootStr);
+    const owner = specOwner(spec, spec.tiles[root]);
+    path.setAttribute('fill', owner ? owner.color : '#5f7357');
+    path.setAttribute('fill-opacity', owner ? '0.55' : '1');
+    path.setAttribute('stroke', owner ? owner.color : '#84927c');
+    path.classList.toggle('contested', contested.has(root));
+    const walls = spec.walls[root] || 0;
+    const title = path.querySelector('title');
+    if (title) {
+      title.textContent = [
+        spec.names[root] || 'Territory',
+        owner ? owner.name : 'Neutral',
+        Math.round(spec.values[root] || 0).toLocaleString('en-GB') + ' pts',
+        walls ? walls + ' wall' + (walls > 1 ? 's' : '') : '',
+        capitalRoots.has(root) ? 'national capital' : '',
+        contested.has(root) ? 'under attack' : '',
+      ].filter(Boolean).join(' · ');
+    }
+    const nameEl = specUi.names[root];
+    if (nameEl) nameEl.textContent = (capitalRoots.has(root) ? '♛ ' : '') +
+      (walls ? '▰'.repeat(walls) + ' ' : '') + (spec.names[root] || '');
+    const metaEl = specUi.metas[root];
+    if (metaEl) metaEl.textContent = owner
+      ? owner.name + (spec.mode === 'team' ? ' 👥' + (owner.online || 0) : '')
+      : 'Neutral';
+  }
+  specUi.attacks.replaceChildren();
+  for (const b of spec.battles) {
+    const attacker = byId.get(b.attacker);
+    if (!attacker) continue;
+    /* A team attacks from its national capital; a player from their own. */
+    const from = spec.mode === 'team' ? spec.capitals[attacker.team] : spec.capitals[attacker.id];
+    if (from === null || from === undefined || !spec.regions[from] || !spec.regions[b.root]) continue;
+    const [ax, ay] = specCentre(spec.regions[from]);
+    const [bx, by] = specCentre(spec.regions[b.root]);
+    const color = attacker.color || '#fbbf24';
+    const line = document.createElementNS(SVG_NS, 'line');
+    line.setAttribute('x1', ax.toFixed(2)); line.setAttribute('y1', ay.toFixed(2));
+    line.setAttribute('x2', bx.toFixed(2)); line.setAttribute('y2', by.toFixed(2));
+    line.setAttribute('stroke', color);
+    line.setAttribute('class', 'attack');
+    const dot = document.createElementNS(SVG_NS, 'circle');
+    dot.setAttribute('cx', bx.toFixed(2)); dot.setAttribute('cy', by.toFixed(2));
+    dot.setAttribute('r', '0.16');
+    dot.setAttribute('fill', 'none'); dot.setAttribute('stroke', color);
+    dot.setAttribute('stroke-width', '0.06');
+    specUi.attacks.append(line, dot);
+  }
+}
+
+function renderSpecLegend() {
+  const el = $('#specLegend');
+  if (!el) return;
+  const spec = state.spec;
+  if (!spec) { el.innerHTML = '<span>No players yet.</span>'; return; }
+  if (spec.mode === 'team') {
+    const teams = [...(spec.teams || [])].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+    if (!teams.length) { el.innerHTML = '<span>No teams yet.</span>'; return; }
+    el.innerHTML = teams.map(t => `<span class="chip"><span class="swatch" style="background:${escapeAttr(t.color)}"></span>${escapeHtml(t.name)} · ${t.score} · 👥${t.online}/${t.members}</span>`).join('');
+    return;
+  }
+  if (!spec.players.length) { el.innerHTML = '<span>No players yet.</span>'; return; }
+  el.innerHTML = [...spec.players]
+    .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
+    .map(p => `<span class="chip"><span class="swatch" style="background:${escapeAttr(p.color)}"></span>${escapeHtml(p.name)} · ${p.score}</span>`)
+    .join('');
+}
+
+function battleStatus(b) {
+  if (b.action === 'Fortify') return 'Fortifying own land';
+  const spec = state.spec;
+  if (spec && spec.mode === 'team') {
+    const answered = Object.keys(b.attempts || {}).length;
+    const team = (spec.teams || []).find(t => t.id === b.defenderTeam);
+    const total = team ? team.online : 0;
+    if (!total) return 'No defender online';
+    return answered + ' of ' + total + ' defender' + (total === 1 ? '' : 's') + ' answered';
+  }
+  return b.defended ? 'Defender answered wrong — attacker decides' : 'Both answering';
+}
+
+function renderSpecBattles() {
+  const body = $('#battleBody');
+  if (!body) return;
+  const spec = state.spec;
+  const list = spec ? spec.battles : [];
+  const count = $('#attackCount');
+  if (count) {
+    count.textContent = list.length;
+    count.className = 'badge ' + (list.length ? 'warn' : 'idle');
+  }
+  if (!list.length) {
+    body.innerHTML = '<div class="fold-empty">No attacks in progress.</div>';
+    return;
+  }
+  const byId = new Map((spec.players || []).map(p => [p.id, p]));
+  const teamName = id => {
+    const team = (spec.teams || []).find(t => t.id === id);
+    return team ? team.name : '';
+  };
+  body.innerHTML = list.map(b => {
+    const attacker = byId.get(b.attacker);
+    const defender = b.defender ? byId.get(b.defender) : null;
+    const target = spec.regions[b.root];
+    const deadline = Date.now() + (b.remainingMs || 0);
+    const territory = spec.names[b.root] || '—';
+    const cells = target ? ` · ${target.length} cells` : '';
+    const defenderName = b.action === 'Fortify' ? 'own land'
+      : b.defenderTeam ? teamName(b.defenderTeam) || 'Rival team'
+      : defender ? defender.name : 'Neutral land';
+    const attackerTeam = b.attackerTeam ? teamName(b.attackerTeam) : '';
+    const attackerLabel = (b.attackerName || attacker?.name || '—') +
+      (attackerTeam ? ' (' + attackerTeam + ')' : '');
+    return `<div class="attack-row" data-token="${escapeAttr(b.token)}" data-deadline="${deadline}">
+      <span class="swatch" style="background:${escapeAttr(attacker?.color || '#fbbf24')}"></span>
+      <div class="attack-main">
+        <div class="attack-title"><strong>${escapeHtml(attackerLabel)}</strong> <span class="arrow">→</span> ${escapeHtml(defenderName)} · ${escapeHtml(territory)}</div>
+        <div class="attack-sub">${escapeHtml(b.action || '')} · ${escapeHtml(battleStatus(b))}${escapeHtml(cells)} · <span class="spec-clock">—</span></div>
+      </div>
+    </div>`;
+  }).join('');
+  tickSpecBattles();
+}
+
+function tickSpecBattles() {
+  const now = Date.now();
+  for (const row of document.querySelectorAll('#battleBody [data-deadline]')) {
+    const left = Number(row.dataset.deadline) - now;
+    const cell = row.querySelector('.spec-clock');
+    if (cell) cell.textContent = (left > 0 ? (left / 1000).toFixed(1) : '0.0') + 's';
+  }
+}
+setInterval(tickSpecBattles, 500);
+
+// -------- game master controls --------
+const PHASE_INFO = {
+  lobby: ['warn', 'NOT STARTED', 'Waiting in the lobby — press Start to let players issue orders.'],
+  running: ['ok', 'RUNNING', 'Players are issuing orders. Pause interrupts every active battle.'],
+  paused: ['warn', 'PAUSED', 'Play is frozen. Resume reopens the board.'],
+  stopped: ['bad', 'ENDED', 'The session has ended. Restart for a rematch or create a new session/map.'],
+};
+
+// Why Start is refused before the game master clicks it; empty when ready.
+function startBlockReason() {
+  const s = state.stats;
+  if (!s || state.phase !== 'lobby' || s.mode !== 'team') return '';
+  const ready = (s.teams || []).filter(t => t.claimed > 0).length;
+  if (ready < 2) {
+    return 'Team mode needs at least two teams with a claimed name — open Mode & teams to check the roster.';
+  }
+  return '';
+}
+
+function renderControls() {
+  const phase = state.stats?.phase || state.phase || 'lobby';
+  state.phase = phase;
+  const info = PHASE_INFO[phase] || PHASE_INFO.lobby;
+  const blocked = startBlockReason();
+  const badge = $('#gmPhase');
+  if (badge) { badge.textContent = info[1]; badge.className = 'badge ' + info[0]; }
+  const hint = $('#gmHint');
+  if (hint) hint.textContent = blocked || info[2];
+  const set = (sel, disabled) => {
+    const el = $(sel);
+    if (el) el.disabled = disabled;
+  };
+  set('#startBtn', phase !== 'lobby' || !!blocked);
+  set('#pauseBtn', phase !== 'running');
+  set('#resumeBtn', phase !== 'paused');
+  set('#stopBtn', !(phase === 'running' || phase === 'paused'));
+  const start = $('#startBtn');
+  if (start) start.title = blocked || 'Let players issue orders';
+}
+
+async function gameAction(action, prompt) {
+  if (prompt && !confirm(prompt)) return;
+  try {
+    const data = await api('/api/admin/game/' + action, { method: 'POST', body: '{}' });
+    if (data.phase) state.phase = data.phase;
+    await pollStats();
+  } catch (e) { alert(e.message); }
+}
+
+// -------- network stats --------
+function fmtBytes(n) {
+  if (n < 1024) return n + ' B';
+  if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+  return (n / 1048576).toFixed(1) + ' MB';
+}
+
+function pingClass(ms) {
+  if (ms === null || ms === undefined) return '';
+  if (ms < 60) return ' good';
+  if (ms < 150) return ' warn';
+  return ' bad';
+}
+
+async function pollNetwork() {
+  if (!state.authed) return;
+  try {
+    const data = await api('/api/admin/network');
+    state.network = data.connections || [];
+    renderNetwork();
+  } catch {}
+}
+
+function renderNetwork() {
+  const body = $('#netBody');
+  if (!body) return;
+  const list = state.network;
+  const count = $('#netCount');
+  if (count) {
+    count.textContent = list.length;
+    count.className = 'badge ' + (list.length ? 'ok' : 'idle');
+  }
+  if (!list.length) {
+    body.innerHTML = '<div class="fold-empty">No clients connected.</div>';
+    return;
+  }
+  body.innerHTML = list.map(c => {
+    const ping = c.pingMs === null || c.pingMs === undefined ? '—' : c.pingMs.toFixed(1) + ' ms';
+    const avg = c.avgMs === null || c.avgMs === undefined ? '—' : c.avgMs.toFixed(1) + ' ms';
+    const pong = c.lastPongAge === null || c.lastPongAge === undefined ? '—' : c.lastPongAge + 's ago';
+    return `<div class="net-row">
+      <div class="net-main">
+        <strong>${escapeHtml(c.name)}</strong>
+        <span class="badge ${c.role === 'player' ? '' : 'idle'}">${c.role === 'player' ? escapeHtml(c.state) : 'spectator'}</span>
+        ${c.remote ? `<span class="net-remote">${escapeHtml(c.remote)}</span>` : ''}
+      </div>
+      <div class="net-ping-row">
+        <span class="net-ping${pingClass(c.pingMs)}">${ping}</span> · avg <span class="net-ping${pingClass(c.avgMs)}">${avg}</span> · pong ${pong}
+      </div>
+      <div class="net-meta">up ${fmtUptime(c.connected)} · msgs ${c.msgsIn}↓ ${c.msgsOut}↑ · traffic ${fmtBytes(c.bytesIn)}↓ ${fmtBytes(c.bytesOut)}↑</div>
+    </div>`;
+  }).join('');
+}
+
+async function pollEvents() {
+  if (!state.authed) return;
+  try {
+    const q = state.lastEventId > 0 ? `?since=${state.lastEventId}` : '';
+    const data = await api('/api/admin/events' + q);
+    if (data.restart) state.events = [];
+    if (data.events && data.events.length) {
+      for (const e of data.events) state.events.push(e);
+      if (state.events.length > 400) state.events = state.events.slice(-400);
+      state.lastEventId = state.events[state.events.length - 1].id;
+      renderLog();
+    }
+  } catch {}
+}
+
+function renderLog() {
+  const body = $('#logBody');
+  if (!body) return;
+  const filtered = state.events.filter(e => state.logFilters.has(e.kind));
+  if (!filtered.length) {
+    body.innerHTML = '<div class="log-empty">No events yet.</div>';
+    return;
+  }
+  const atBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 40;
+  body.innerHTML = filtered.map(renderLogEntry).join('');
+  if ($('#logAutoScroll').checked && atBottom) {
+    body.scrollTop = body.scrollHeight;
+  }
+}
+
+function renderLogEntry(e) {
+  const d = new Date(e.ts * 1000);
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  const ss = String(d.getSeconds()).padStart(2, '0');
+  const swatch = e.color
+    ? `<span class="swatch" style="background:${escapeAttr(e.color)}"></span>`
+    : '';
+  return `<div class="log-entry kind-${escapeAttr(e.kind)}">
+    <span class="time">${hh}:${mm}:${ss}</span>
+    ${swatch}
+    <span class="msg">${escapeHtml(e.message)}</span>
+  </div>`;
+}
+
+async function pollStats() {
+  if (!state.authed) return;
+  try {
+    state.stats = await api('/api/admin/stats');
+    $('#connDot').classList.add('online');
+    renderStats();
+    pollNetwork();
+  } catch (e) {
+    $('#connDot').classList.remove('online');
+  }
+}
+
+// -------- render stats (phase, meta, players, broadcast targets) --------
+function fmtUptime(s) {
+  s = Math.floor(s);
+  if (s < 60) return s + 's';
+  if (s < 3600) return Math.floor(s / 60) + 'm ' + (s % 60) + 's';
+  return Math.floor(s / 3600) + 'h ' + Math.floor((s % 3600) / 60) + 'm';
+}
+
+function renderStats() {
+  const s = state.stats;
+  if (!s) return;
+  state.phase = s.phase || 'lobby';
+  $('#serverMeta').textContent =
+    `${s.shape} ${s.grid.w}×${s.grid.h} · ${s.playable} cells · ${s.objectives.length} objectives`;
+  const badge = $('#modeBadge');
+  if (badge) {
+    const team = s.mode === 'team';
+    badge.hidden = false;
+    badge.textContent = team ? 'team mode' : 'individual';
+    badge.className = 'badge ' + (team ? 'ok' : 'idle');
+    badge.title = (team ? 'Seats are preloaded; land belongs to the whole team.'
+                        : 'Every student picks a free name.') +
+      ' Open Mode & teams to switch.';
+  }
+  const teamBadge = $('#teamCount');
+  if (teamBadge) {
+    const teams = s.teams || [];
+    teamBadge.textContent = teams.length;
+    teamBadge.className = 'badge ' + (teams.length ? 'ok' : 'idle');
+    teamBadge.style.display = s.mode === 'team' ? '' : 'none';
+  }
+  const teamsBtn = $('#teamsBtn');
+  if (teamsBtn && state.authed) {
+    teamsBtn.hidden = false;
+    teamsBtn.title = s.mode === 'team'
+      ? 'Team mode — open the mode and roster panel'
+      : 'Individual mode — switch to teams or edit the saved roster';
+  }
+  if (!$('#teamsView').classList.contains('hidden')) syncSeatStates(s.seats || []);
+  const playersHint = $('#playersHint');
+  if (playersHint) {
+    playersHint.textContent = s.mode === 'team'
+      ? 'Updates every 2 seconds. Kick frees the seat but the team keeps its land and capital. Reset streak drops one member’s combo.'
+      : 'Updates every 2 seconds. Kick removes a player and frees their tiles. Reset streak drops their combo without disconnecting.';
+  }
+  renderJoinAddress(s.server);
+  renderPlayers(s.players);
+  renderBroadcastTargets(s.players, s.teams, s.mode);
+  renderSpecLegend();
+  renderControls();
+}
+
+// -------- join address (students read it off the projected dashboard) --------
+function joinUrl(addr, port) {
+  return 'http://' + addr + (port === 80 ? '' : ':' + port);
+}
+
+function renderJoinAddress(server) {
+  const link = $('#joinLink');
+  if (!link) return;
+  const port = (server && server.port) || 80;
+  const urls = ((server && server.addresses) || []).map(addr => joinUrl(addr, port));
+  state.joinUrls = urls;
+  link.hidden = !urls.length;
+  if (!urls.length) return;
+  $('#joinUrl').textContent = urls[0];
+  link.title = (urls.length > 1 ? 'Other addresses: ' + urls.slice(1).join(', ') + '\n' : '')
+    + 'Click to copy the address students open in their browser';
+}
+
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+  } catch {}
+  // Plain http:// LAN pages have no clipboard API; copy via a hidden field.
+  const field = document.createElement('textarea');
+  field.value = text;
+  field.readOnly = true;
+  field.style.position = 'fixed';
+  field.style.opacity = '0';
+  document.body.appendChild(field);
+  field.select();
+  const ok = document.execCommand('copy');
+  field.remove();
+  if (!ok) throw new Error('copy failed');
+}
+
+let joinFlash = null;
+
+async function copyJoinAddress() {
+  const text = state.joinUrls[0];
+  if (!text) return;
+  const link = $('#joinLink');
+  try {
+    await copyText(text);
+    link.classList.add('copied');
+    clearTimeout(joinFlash);
+    joinFlash = setTimeout(() => link.classList.remove('copied'), 1400);
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents($('#joinUrl'));
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+}
+
+const STATE_LABEL = {
+  idle: 'Idle', answering: 'Answering', processing: 'Processing',
+  choosing: 'Choosing', cooldown: 'Cooldown',
+};
+
+function renderPlayers(list) {
+  const count = $('#playerCount');
+  if (count) {
+    count.textContent = list.length;
+    count.className = 'badge ' + (list.length ? 'ok' : 'idle');
+  }
+  const teamMode = state.stats?.mode === 'team';
+  for (const p of list) adminPlayerMeta.set(p.id, { name: p.name, color: p.color });
+  renderAdminTrend();
+  const body = $('#playersBody');
+  if (!body) return;
+  if (!list.length) {
+    body.innerHTML = '<tr><td colspan="11" style="color:var(--muted)">No players connected.</td></tr>';
+    return;
+  }
+  const seatName = id => (state.stats?.seats || []).find(s => s.id === id)?.name || '';
+  const sorted = [...list].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+  body.innerHTML = sorted.map(p => `
+    <tr data-pid="${escapeAttr(p.id)}">
+      <td><span class="swatch" style="background:${escapeAttr(p.color)}"></span></td>
+      <td><strong>${escapeHtml(p.name)}</strong></td>
+      <td>${escapeHtml(p.teamName || '—')}</td>
+      <td>${p.score}</td>
+      <td>${p.tiles}</td>
+      <td>${p.objectives ? '⭐' + p.objectives : ''}</td>
+      <td>${p.streak >= 2 ? '🔥' + p.streak : ''}</td>
+      <td>${escapeHtml(seatName(p.seat) || '—')}</td>
+      <td>${p.online ? '🟢 online' : '💤 offline'}</td>
+      <td><span class="badge">${STATE_LABEL[p.state] || p.state}</span></td>
+      <td class="actions">
+        <button data-act="reset" data-id="${escapeAttr(p.id)}">Reset 🔥</button>
+        <button data-act="kick" class="danger" data-id="${escapeAttr(p.id)}">${teamMode ? 'Release seat' : 'Kick'}</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+// -------- points-over-time trend (players modal) --------
+const adminPlayerMeta = new Map();
+
+function mergeAdminSample(sample) {
+  const spec = state.spec;
+  if (!spec || !sample || typeof sample.seq !== 'number' || !sample.scores) return;
+  const last = spec.history[spec.history.length - 1];
+  if (last && sample.seq === last.seq) spec.history[spec.history.length - 1] = sample;
+  else if (!last || sample.seq > last.seq) spec.history.push(sample);
+}
+
+function trendMmss(seconds) {
+  seconds = Math.max(0, Math.round(seconds));
+  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+}
+
+function trendCeil(value) {
+  if (value <= 1000) return 1000;
+  const step = value > 20000 ? 5000 : value > 10000 ? 2500 : 1000;
+  return Math.ceil(value / step) * step;
+}
+
+function renderAdminTrend() {
+  const svg = $('#adminTrendChart');
+  if (!svg || $('#playersView').classList.contains('hidden')) return;
+  const meta = $('#adminTrendMeta');
+  const width = Math.max(320, Math.round(svg.parentElement.clientWidth || 560));
+  const height = 130;
+  svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+  svg.replaceChildren();
+  meta.textContent = '';
+
+  const points = state.spec ? state.spec.history : [];
+  let tEnd = 0, maxScore = 0, tracked = 0;
+  for (const point of points) {
+    tEnd = Math.max(tEnd, point.t);
+    for (const value of Object.values(point.scores)) {
+      maxScore = Math.max(maxScore, value);
+      tracked++;
+    }
+  }
+  if (points.length < 2) {
+    const hint = document.createElementNS(SVG_NS, 'text');
+    hint.setAttribute('x', width / 2);
+    hint.setAttribute('y', height / 2);
+    hint.setAttribute('text-anchor', 'middle');
+    hint.setAttribute('fill', 'var(--muted)');
+    hint.setAttribute('font-size', '12');
+    hint.textContent = tracked ? 'The trend appears after a few battles.' : 'No scores yet.';
+    svg.append(hint);
+    return;
+  }
+  meta.textContent = trendMmss(tEnd) + ' elapsed';
+
+  const pad = { l: 42, r: 10, t: 10, b: 18 };
+  const plotW = width - pad.l - pad.r;
+  const plotH = height - pad.t - pad.b;
+  const top = trendCeil(maxScore);
+  const x = t => pad.l + (t / Math.max(1, tEnd)) * plotW;
+  const y = v => pad.t + plotH - (v / top) * plotH;
+
+  for (const value of [top, top / 2, 0]) {
+    const gy = y(value);
+    const line = document.createElementNS(SVG_NS, 'line');
+    line.setAttribute('x1', pad.l);
+    line.setAttribute('x2', width - pad.r);
+    line.setAttribute('y1', gy.toFixed(1));
+    line.setAttribute('y2', gy.toFixed(1));
+    line.setAttribute('stroke', value === 0 ? '#4a574e' : '#313d36');
+    svg.append(line);
+    const label = document.createElementNS(SVG_NS, 'text');
+    label.setAttribute('x', pad.l - 5);
+    label.setAttribute('y', (gy + 3).toFixed(1));
+    label.setAttribute('text-anchor', 'end');
+    label.setAttribute('fill', 'var(--muted)');
+    label.setAttribute('font-size', '10');
+    label.textContent = Number(value).toLocaleString('en-GB');
+    svg.append(label);
+  }
+  for (const [fraction, anchor] of [[0, 'start'], [0.5, 'middle'], [1, 'end']]) {
+    const label = document.createElementNS(SVG_NS, 'text');
+    label.setAttribute('x', (pad.l + fraction * plotW).toFixed(1));
+    label.setAttribute('y', height - 4);
+    label.setAttribute('text-anchor', anchor);
+    label.setAttribute('fill', 'var(--muted)');
+    label.setAttribute('font-size', '10');
+    label.textContent = trendMmss(fraction * tEnd);
+    svg.append(label);
+  }
+
+  const ids = new Set();
+  for (const point of points) for (const id of Object.keys(point.scores)) ids.add(id);
+  for (const id of ids) {
+    let d = '';
+    let open = false;
+    let lastPoint = null;
+    for (const point of points) {
+      const value = point.scores[id];
+      if (value === undefined) { open = false; continue; }
+      d += (open ? 'L' : 'M') + x(point.t).toFixed(1) + ' ' + y(value).toFixed(1);
+      open = true;
+      lastPoint = point;
+    }
+    if (!d) continue;
+    const info = adminPlayerMeta.get(id) || { name: 'Player', color: '#93a58f' };
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', d);
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', info.color);
+    path.setAttribute('stroke-width', '2');
+    path.setAttribute('stroke-linejoin', 'round');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('opacity', '.85');
+    const title = document.createElementNS(SVG_NS, 'title');
+    title.textContent = info.name;
+    path.append(title);
+    svg.append(path);
+    const dot = document.createElementNS(SVG_NS, 'circle');
+    dot.setAttribute('cx', x(lastPoint.t).toFixed(1));
+    dot.setAttribute('cy', y(lastPoint.scores[id]).toFixed(1));
+    dot.setAttribute('r', '2.4');
+    dot.setAttribute('fill', info.color);
+    svg.append(dot);
+  }
+}
+
+function renderBroadcastTargets(list, teams = [], mode = 'individual') {
+  const sel = $('#broadcastTarget');
+  const current = sel.value;
+  const parts = ['<option value="">— Everyone —</option>'];
+  if (mode === 'team' && teams.length) {
+    parts.push('<optgroup label="Teams">');
+    for (const t of teams) {
+      parts.push(`<option value="team:${escapeAttr(t.id)}">Team: ${escapeHtml(t.name)}</option>`);
+    }
+    parts.push('</optgroup>');
+  }
+  if (list.length) {
+    parts.push('<optgroup label="Players">');
+    for (const p of list) {
+      parts.push(`<option value="${escapeAttr(p.id)}">${escapeHtml(p.name)}</option>`);
+    }
+    parts.push('</optgroup>');
+  }
+  sel.innerHTML = parts.join('');
+  if ([...sel.options].some(o => o.value === current)) sel.value = current;
+}
+
+// -------- questions tab --------
+let editing = null;
+let topicsDirty = false;
+const formats = {choice:'Single choice',multi:'Select all',text:'Short answer',fill:'Fill blanks',trace:'Trace table',code:'One-line code',order:'Order steps'};
+const ROW_LABELS = {
+  choice: ['Options and answer key', 'Mark each correct answer.', 'Add option'],
+  multi: ['Options and answer key', 'Mark every correct answer.', 'Add option'],
+  order: ['Steps in the correct order', 'Players see these steps shuffled and must restore the order.', 'Add step'],
+  fill: ['Blanks, in order', 'One row per blank. Separate accepted spellings with |  e.g.  i < 10 | i<10', 'Add blank'],
+  code: ['Accepted answers', 'One accepted one-line solution per row.', 'Add accepted answer'],
+  trace: ['Blank cells, in order', 'One row per empty cell, left to right then row by row. Separate accepted values with |', 'Add blank'],
+};
+async function loadQuestions() {
+  try {
+    const data = await api('/api/admin/questions');
+    state.questions = data.questions;
+    state.topics = data.topics || [];
+    if (!topicsDirty) state.pendingTopics = new Set(data.active || []);
+    renderCategories();
+    renderBank();
+  } catch (err) { $('#qErrors').textContent = err.message; }
+}
+function renderCategories() {
+  const known = new Set(state.topics.map(t => t.name));
+  for (const name of [...state.pendingTopics]) if (!known.has(name)) state.pendingTopics.delete(name);
+  const list = $('#categoryList');
+  list.replaceChildren();
+  for (const topic of state.topics) {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'cat-chip';
+    chip.setAttribute('aria-pressed', state.pendingTopics.has(topic.name));
+    chip.title = topic.count + ' question' + (topic.count === 1 ? '' : 's') + ' in ' + topic.name;
+    chip.append(document.createTextNode(topic.name));
+    const count = document.createElement('span');
+    count.className = 'n';
+    count.textContent = topic.count;
+    chip.append(count);
+    chip.onclick = () => {
+      if (state.pendingTopics.has(topic.name)) state.pendingTopics.delete(topic.name);
+      else state.pendingTopics.add(topic.name);
+      topicsDirty = true;
+      $('#catError').textContent = '';
+      $('#catSuccess').textContent = '';
+      renderCategories();
+    };
+    list.append(chip);
+  }
+  if (!state.topics.length) {
+    const empty = document.createElement('span');
+    empty.className = 'cat-empty';
+    empty.textContent = 'The bank has no questions yet.';
+    list.append(empty);
+  }
+  $('#catSummary').textContent = state.pendingTopics.size + '/' + state.topics.length + ' in play' +
+    (topicsDirty ? ' · unsaved' : '');
+  $('#qTopicOptions').replaceChildren(...state.topics.map(t => new Option(t.name)));
+}
+function toggleAllCategories(on) {
+  state.pendingTopics = new Set(on ? state.topics.map(t => t.name) : []);
+  topicsDirty = true;
+  $('#catError').textContent = '';
+  $('#catSuccess').textContent = '';
+  renderCategories();
+}
+async function saveTopics() {
+  $('#catError').textContent = '';
+  $('#catSuccess').textContent = '';
+  if (!state.pendingTopics.size) {
+    $('#catError').textContent = 'Select at least one category.';
+    return;
+  }
+  $('#catSave').disabled = true;
+  try {
+    const result = await api('/api/admin/questions/topics',
+      { method: 'POST', body: JSON.stringify({ topics: [...state.pendingTopics] }) });
+    state.pendingTopics = new Set(result.active);
+    topicsDirty = false;
+    renderCategories();
+    $('#catSuccess').textContent = 'Saved — ' + result.playable + ' question(s) in play.';
+  } catch (err) {
+    $('#catError').textContent = err.message;
+  } finally {
+    $('#catSave').disabled = false;
+  }
+}
+function renderBank() {
+  const needle = $('#qSearch').value.trim().toLowerCase();
+  const list = $('#questionList');
+  list.replaceChildren();
+  for (const q of state.questions || []) {
+    if (!(q.q + ' ' + q.topic).toLowerCase().includes(needle)) continue;
+    const button = document.createElement('button');
+    button.textContent = q.q;
+    button.setAttribute('aria-current', q.id === editing);
+    const meta = document.createElement('small');
+    meta.textContent = ['Tier ' + q.tier,formats[q.type],q.topic].filter(Boolean).join(' · ');
+    button.append(meta);
+    button.onclick = () => editQuestion(q);
+    list.append(button);
+  }
+  if (!list.childElementCount) list.textContent = 'No matching questions.';
+}
+function addOption(text='', correct=false) {
+  const row = document.createElement('div');
+  row.className = 'option-row';
+  const mark = document.createElement('input');
+  mark.type = $('#qType').value === 'multi' ? 'checkbox' : 'radio';
+  mark.name = 'answerKey'; mark.checked = correct;
+  mark.hidden = !isChoiceLike();
+  const value = document.createElement('input');
+  value.value = text; value.placeholder = rowPlaceholder();
+  const remove = document.createElement('button');
+  remove.type = 'button'; remove.textContent = 'Remove';
+  row.append(mark,value,remove);
+  $('#optionRows').append(row);
+  remove.onclick = () => { row.remove(); labelOptions(); };
+  labelOptions();
+}
+function isChoiceLike() {
+  const kind = $('#qType').value;
+  return kind === 'choice' || kind === 'multi';
+}
+function rowPlaceholder() {
+  const kind = $('#qType').value;
+  if (kind === 'fill' || kind === 'trace' || kind === 'code') return 'Accepted value | alternative';
+  if (kind === 'order') return 'Step text';
+  return 'Answer option';
+}
+function labelOptions() {
+  [...$('#optionRows').children].forEach((row,i) => {
+    row.children[0].setAttribute('aria-label','Mark row ' + (i+1) + ' correct');
+    row.children[1].setAttribute('aria-label','Row ' + (i+1));
+  });
+}
+function setFormat() {
+  const kind = $('#qType').value;
+  $('#optionFields').hidden = kind === 'text';
+  $('#textField').hidden = kind !== 'text';
+  $('#tableField').hidden = kind !== 'trace';
+  const [legend, hint, add] = ROW_LABELS[kind] || ROW_LABELS.choice;
+  $('#rowsLegend').textContent = legend;
+  $('#rowsHint').textContent = hint;
+  $('#addOption').textContent = add;
+  for (const row of $('#optionRows').children) {
+    row.children[0].type = kind === 'multi' ? 'checkbox' : 'radio';
+    row.children[0].hidden = !isChoiceLike();
+    row.children[1].placeholder = rowPlaceholder();
+  }
+}
+function editQuestion(q) {
+  editing = q?.id || null;
+  $('#editorHeading').textContent = q ? 'Edit question' : 'New question';
+  $('#qPrompt').value = q?.q || '';
+  $('#qTopic').value = q?.topic || '';
+  $('#qTier').value = q?.tier || 1;
+  $('#qType').value = q?.type || 'choice';
+  $('#qExplanation').value = q?.explanation || '';
+  $('#qTextAnswer').value = q?.type === 'text' ? q.answer : '';
+  $('#qTable').value = q?.table ? JSON.stringify(q.table, null, 2) : '';
+  $('#optionRows').replaceChildren();
+  const kind = q?.type || 'choice';
+  let rows;
+  if (kind === 'fill' || kind === 'trace') {
+    rows = (q?.answer || []).map(slot => Array.isArray(slot) ? slot.join(' | ') : String(slot));
+  } else if (kind === 'code') {
+    rows = q?.answer || [];
+  } else if (kind === 'order') {
+    rows = q?.options || [];
+  } else {
+    rows = q?.options?.length ? q.options : ['', ''];
+  }
+  const marked = kind === 'choice' || kind === 'multi';
+  rows.forEach((text, i) => addOption(text, marked && (Array.isArray(q?.answer) ? q.answer.includes(i) : i === q?.answer)));
+  $('#qArchive').hidden = !q;
+  $('#qErrors').textContent = '';
+  $('#qSuccess').textContent = '';
+  setFormat();
+  renderBank();
+}
+async function saveQuestion(archive=false) {
+  const id = editing;
+  if (archive && !confirm('Archive this question? Previous answers and reports will be preserved.')) return;
+  const rows = [...$('#optionRows').children];
+  const values = rows.map(row => row.children[1].value.trim());
+  const keys = rows.flatMap((row,i) => row.children[0].checked ? [i] : []);
+  const type = $('#qType').value;
+  const data = {id,q:$('#qPrompt').value,type,tier:Number($('#qTier').value),topic:$('#qTopic').value,
+    explanation:$('#qExplanation').value};
+  if (type === 'choice' || type === 'multi') {
+    data.options = values;
+    data.answer = type === 'multi' ? keys : keys[0];
+  } else if (type === 'text') {
+    data.answer = $('#qTextAnswer').value;
+  } else if (type === 'code') {
+    data.answer = values.filter(Boolean);
+  } else if (type === 'order') {
+    data.options = values.filter(Boolean);
+    data.answer = [];
+  } else if (type === 'trace') {
+    try { data.table = JSON.parse($('#qTable').value || '{}'); }
+    catch (err) { $('#qErrors').textContent = 'Trace table JSON is not valid JSON.'; return; }
+    data.answer = values.filter(Boolean).map(row => row.split('|').map(part => part.trim()).filter(Boolean));
+  } else if (type === 'fill') {
+    data.answer = values.filter(Boolean).map(row => row.split('|').map(part => part.trim()).filter(Boolean));
+  }
+  $('#qSave').disabled = $('#qArchive').disabled = true;
+  try {
+    const result = await api('/api/admin/questions/' + (archive?'archive':'save'),
+      {method:'POST',body:JSON.stringify(data)});
+    await loadQuestions();
+    editQuestion(state.questions.find(q => q.id === result.id));
+    $('#qSuccess').textContent = archive ? 'Question archived.' : 'Question saved.';
+  } catch (err) { $('#qErrors').textContent = err.message; }
+  finally { $('#qSave').disabled = $('#qArchive').disabled = false; }
+}
+async function seedQuestions() {
+  if (!confirm('Add the sample questions from questions.json that are missing from the bank?')) return;
+  $('#qErrors').textContent = '';
+  $('#qSuccess').textContent = '';
+  try {
+    const result = await api('/api/admin/questions/seed', {method:'POST',body:'{}'});
+    await loadQuestions();
+    $('#qSuccess').textContent = (result.added || 0) + ' sample question(s) added.';
+  } catch (err) { $('#qErrors').textContent = err.message; }
+}
+async function replaceQuestions() {
+  if (!confirm('Replace the whole bank with questions.json? Every current question is archived (old reports keep working) and all categories return to play.')) return;
+  $('#qErrors').textContent = '';
+  $('#qSuccess').textContent = '';
+  try {
+    const result = await api('/api/admin/questions/seed', {method:'POST',body:JSON.stringify({replace:true})});
+    topicsDirty = false;
+    await loadQuestions();
+    $('#qSuccess').textContent = (result.added || 0) + ' question(s) loaded from questions.json.';
+  } catch (err) { $('#qErrors').textContent = err.message; }
+}
+
+let games = [];
+let reportRequest = 0;
+async function loadGames() {
+  try {
+    const select = $('#resultGame');
+    const previous = select.value;
+    games = (await api('/api/admin/games')).games;
+    select.replaceChildren(...games.map(g => new Option(
+      (g.label || 'Game ' + g.id) + ' · ' + new Date(g.started).toLocaleString() + (g.ended ? '' : ' · Current'),g.id)));
+    if (games.some(g => String(g.id) === previous)) select.value = previous;
+    await loadReport();
+  } catch (err) { $('#reportError').textContent = err.message; }
+}
+function reportTable(title, columns, rows, empty) {
+  const card = document.createElement('section');
+  card.className = 'card report-table';
+  const heading = document.createElement('h2');
+  heading.textContent = title; card.append(heading);
+  if (!rows.length) { card.append(empty); return card; }
+  const table = document.createElement('table');
+  const head = table.createTHead().insertRow();
+  columns.forEach(([key,label]) => {
+    const th = document.createElement('th'); th.textContent = label; head.append(th);
+  });
+  const body = table.createTBody();
+  for (const row of rows) {
+    const tr = body.insertRow();
+    for (const [key] of columns) tr.insertCell().textContent = row[key] ?? '—';
+  }
+  card.append(table);
+  return card;
+}
+async function loadReport() {
+  const game = Number($('#resultGame').value);
+  const request = ++reportRequest;
+  $('#reportContent').replaceChildren();
+  $('#reportError').textContent = '';
+  $('#classLabel').value = games.find(g => g.id === game)?.label || '';
+  $('#studentExport').href = '/api/admin/export?game=' + game + '&kind=students';
+  $('#attemptExport').href = '/api/admin/export?game=' + game + '&kind=attempts';
+  try {
+    const data = await api('/api/admin/report?game=' + game);
+    if (request !== reportRequest) return;
+    const stats = [['issued','Issued'],['correct','Correct'],['incorrect','Incorrect'],
+      ['timeouts','Timed out'],['interrupted','Interrupted'],['pending','Pending'],['accuracy_pct','Accuracy %']];
+    const note = document.createElement('p'); note.className = 'hint';
+    note.textContent = 'Accuracy uses submitted answers. Points and cells show each player’s last recorded position. Each join is a separate participant; team mode reports the shared team score.';
+    const tables = [note,
+      reportTable('Student results',[['name','Player'],['team_name','Team'],['score','Points'],
+        ['cells','Cells'],...stats], data.students,'No players joined this game.'),
+      reportTable('Question performance',
+        [['prompt','Question'],['topic','Topic'],['revision','Revision'],['tier','Tier'],...stats],
+        data.questions,'No questions issued in this game.')];
+    if (Array.isArray(data.roles) && data.roles.length) {
+      tables.push(reportTable('Answers by role',
+        [['role','Role'],['team_name','Team'],['issued','Issued'],['correct','Correct'],
+         ['incorrect','Incorrect'],['timeouts','Timed out'],['accuracy_pct','Accuracy %']],
+        data.roles,'No answers recorded yet.'));
+    }
+    $('#reportContent').replaceChildren(...tables);
+  } catch (err) { if (request === reportRequest) $('#reportError').textContent = err.message; }
+}
+
+// -------- controls --------
+async function sendBroadcast() {
+  const msg = $('#broadcastMsg').value.trim();
+  if (!msg) return;
+  const urgent = $('#broadcastUrgent').checked;
+  const target = $('#broadcastTarget').value || undefined;
+  $('#broadcastError').textContent = '';
+  try {
+    await api('/api/admin/broadcast', {
+      method: 'POST',
+      body: JSON.stringify({ message: msg, urgent, target }),
+    });
+    $('#broadcastMsg').value = '';
+    $('#broadcastUrgent').checked = false;
+  } catch (e) {
+    $('#broadcastError').textContent = e.message;
+  }
+}
+
+async function playerAction(action, id) {
+  if (action === 'kick') {
+    const teamMode = state.stats?.mode === 'team';
+    const prompt = teamMode
+      ? 'Release this seat? The name frees up and the device disconnects, but the team keeps its land and capital.'
+      : 'Kick this player? Their tiles will be freed.';
+    if (!confirm(prompt)) return;
+    try { await api('/api/admin/players/kick', { method: 'POST', body: JSON.stringify({ id }) }); pollStats(); }
+    catch (e) { alert(e.message); }
+  } else if (action === 'reset') {
+    try { await api('/api/admin/players/reset-streak', { method: 'POST', body: JSON.stringify({ id }) }); pollStats(); }
+    catch (e) { alert(e.message); }
+  }
+}
+
+// -------- teams / roster editor --------
+const ROSTER_PALETTE = ['#38bdf8','#f472b6','#facc15','#4ade80','#a78bfa','#fb923c','#22d3ee','#f87171',
+  '#a3e635','#e879f9','#2dd4bf','#94a3b8'];
+const MAX_SEATS = 8;
+const roster = { mode: 'individual', teams: [], seats: [] };
+let rosterDirty = false;   // roster edits that still need "Save roster"
+let tray = [];             // names staged from a paste, not on a team yet (this browser only)
+let picked = null;         // {kind:'seat', id} or {kind:'tray', name} — tap-to-move fallback
+let dragPayload = null;    // the name currently dragged with the mouse
+let modeBusy = false;
+
+function newLocalId(prefix) {
+  return prefix + Math.random().toString(16).slice(2, 10).padEnd(8, '0');
+}
+
+async function loadRoster() {
+  $('#teamsError').textContent = '';
+  try {
+    mergeRoster(await api('/api/admin/roster'));
+  } catch (err) { $('#teamsError').textContent = err.message; }
+}
+
+/* Replace the draft with a server payload; the payload is the truth. */
+function mergeRoster(payload) {
+  if (!payload) return;
+  roster.mode = payload.mode || roster.mode;
+  roster.teams = (payload.teams || []).map(t => ({ id: t.id, name: t.name, color: t.color }));
+  roster.seats = (payload.seats || []).map(s => ({
+    id: s.id, name: s.name, team: s.team, state: s.state || 'free',
+  }));
+  rosterDirty = false;
+  renderRosterEditor();
+  if (payload.mode && state.stats) state.stats.mode = payload.mode;
+}
+
+function seatByName(name) {
+  return roster.seats.find(s => s.name.trim().toLowerCase() === name.trim().toLowerCase());
+}
+
+/* Live seat states arrive with every stats poll; refresh the chips in place so
+   a half-typed team name is never thrown away. */
+function syncSeatStates(list) {
+  const byId = new Map(list.map(s => [s.id, s.state || 'free']));
+  let touched = false;
+  for (const seat of roster.seats) {
+    const next = byId.get(seat.id);
+    if (next && next !== seat.state) { seat.state = next; touched = true; }
+  }
+  if (!touched) return;
+  for (const chip of $('#rosterDraft').querySelectorAll('.seat-chip')) {
+    const seat = roster.seats.find(s => s.id === chip.dataset.seat);
+    if (!seat) continue;
+    chip.dataset.state = seat.state || 'free';
+    const tag = chip.querySelector('small');
+    if (tag) tag.textContent = seatLabel(seat.state || 'free');
+    const free = !seat.state || seat.state === 'free';
+    chip.draggable = free;
+    chip.classList.toggle('draggable', free);
+    if (!free && picked && picked.kind === 'seat' && picked.id === seat.id) clearPick();
+  }
+}
+
+function seatLabel(state) {
+  return state === 'reserved' ? 'held' : state;
+}
+
+function modeHint() {
+  return roster.mode === 'team'
+    ? 'Students claim one of these named seats and keep it until you release it. Land, capital and score belong to the whole team — the team\'s first member founds its one capital territory, and later members add no land.'
+    : 'Students type any free name when they join — no roster and no teams. Each student joins with one capital territory; more land must be captured.';
+}
+
+function renderModeCards() {
+  for (const card of document.querySelectorAll('#modeSwitch .mode-card')) {
+    card.setAttribute('aria-checked', card.dataset.mode === roster.mode ? 'true' : 'false');
+    card.disabled = modeBusy;
+  }
+  const team = roster.mode === 'team';
+  $('#teamWorkspace').hidden = !team;
+  $('#individualPanel').hidden = team;
+  $('#teamsHint').textContent = modeHint();
+  if (!team) {
+    $('#rosterSummary').textContent = roster.teams.length
+      ? 'Saved on the server: ' + teamCountText() + '. Switch to Teams to edit them.'
+      : 'No team roster is saved yet. Switch to Teams to build one.';
+  }
+}
+
+function teamCountText() {
+  const teams = roster.teams.length;
+  const names = roster.seats.length;
+  return teams + ' team' + (teams === 1 ? '' : 's') + ' · ' +
+    names + ' name' + (names === 1 ? '' : 's');
+}
+
+function updateRosterDirtyFlag() {
+  const flag = $('#rosterDirtyFlag');
+  if (flag) flag.hidden = !rosterDirty;
+  const save = $('#rosterSave');
+  if (save) save.disabled = modeBusy || !rosterDirty;
+}
+
+function renderRosterEditor() {
+  renderModeCards();
+  const box = $('#rosterDraft');
+  box.replaceChildren();
+  if (roster.mode === 'team') {
+    if (!roster.teams.length) {
+      const empty = document.createElement('p');
+      empty.className = 'roster-empty';
+      empty.textContent = 'No teams yet — press Add team to create the first one.';
+      box.append(empty);
+    }
+    for (const team of roster.teams) box.append(teamCard(team));
+    renderTray();
+  }
+  $('#pasteInfo').textContent = '';
+  $('#teamAdd').disabled = modeBusy;
+  $('#rosterReleaseAll').disabled = modeBusy;
+  updateRosterDirtyFlag();
+}
+
+function teamCard(team) {
+  const card = document.createElement('div');
+  card.className = 'team-card';
+  card.dataset.team = team.id;
+  card.style.borderLeftColor = team.color;
+  card.tabIndex = 0;
+  card.setAttribute('aria-label', team.name + ' — drop a picked name here');
+
+  const head = document.createElement('div');
+  head.className = 'team-head';
+  const color = document.createElement('select');
+  color.setAttribute('aria-label', 'Team colour');
+  for (const value of ROSTER_PALETTE) {
+    const swatch = new Option('●', value);
+    swatch.style.color = value;
+    color.append(swatch);
+  }
+  color.value = ROSTER_PALETTE.includes(team.color) ? team.color : ROSTER_PALETTE[0];
+  color.onchange = () => {
+    team.color = color.value;
+    card.style.borderLeftColor = team.color;
+    rosterDirty = true;
+    updateRosterDirtyFlag();
+  };
+  const name = document.createElement('input');
+  name.value = team.name;
+  name.title = team.name;
+  name.maxLength = 24;
+  name.setAttribute('aria-label', 'Team name');
+  name.oninput = () => {
+    team.name = name.value;
+    name.title = name.value;
+    rosterDirty = true;
+    updateRosterDirtyFlag();
+  };
+  const reroll = document.createElement('button');
+  reroll.type = 'button';
+  reroll.textContent = '🎲';
+  reroll.title = 'Roll a new fictional name';
+  reroll.onclick = () => rerollTeam(team);
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.textContent = '✕';
+  remove.title = 'Remove this team';
+  remove.onclick = () => removeTeam(team);
+  head.append(color, name, reroll, remove);
+
+  const members = roster.seats.filter(s => s.team === team.id);
+  const claimed = members.filter(s => s.state && s.state !== 'free' && s.state !== 'reserved').length;
+  const full = members.length >= MAX_SEATS;
+  const meta = document.createElement('div');
+  meta.className = 'team-meta' + (full ? ' full' : '');
+  meta.textContent = members.length + '/' + MAX_SEATS + ' names · ' + claimed + ' claimed' +
+    (full ? ' · team full' : '');
+
+  const chips = document.createElement('div');
+  chips.className = 'seat-chips';
+  if (!members.length) {
+    const none = document.createElement('span');
+    none.className = 'roster-empty';
+    none.textContent = 'Drag names here.';
+    chips.append(none);
+  }
+  for (const seat of members) chips.append(seatChip(seat));
+
+  const add = document.createElement('div');
+  add.className = 'seat-add';
+  const input = document.createElement('input');
+  input.placeholder = 'Add a name';
+  input.maxLength = 20;
+  input.setAttribute('aria-label', 'New name for ' + team.name);
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = '+';
+  button.title = 'Add this name to ' + team.name;
+  const commit = () => {
+    const value = input.value.trim();
+    if (!value) return;
+    if (seatByName(value) || tray.includes(value)) {
+      $('#teamsError').textContent = value + ' is already on the roster.';
+      return;
+    }
+    if (roster.seats.filter(s => s.team === team.id).length >= MAX_SEATS) {
+      $('#teamsError').textContent = 'At most ' + MAX_SEATS + ' names per team.';
+      return;
+    }
+    roster.seats.push({ id: newLocalId('s_'), name: value, team: team.id, state: 'free' });
+    rosterDirty = true;
+    $('#teamsError').textContent = '';
+    renderRosterEditor();
+  };
+  button.onclick = commit;
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); commit(); } });
+  add.append(input, button);
+
+  card.addEventListener('dragover', e => {
+    if (!dragPayload && !picked) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    card.classList.add('drop-hot');
+  });
+  card.addEventListener('dragleave', e => {
+    if (!card.contains(e.relatedTarget)) card.classList.remove('drop-hot');
+  });
+  card.addEventListener('drop', e => {
+    e.preventDefault();
+    card.classList.remove('drop-hot');
+    const payload = dragPayload;
+    dragPayload = null;
+    if (payload) dropOnTeam(payload, team.id);
+  });
+  card.addEventListener('click', e => {
+    if (!picked) return;
+    if (e.target.closest('input, select, button, textarea, .seat-chip')) return;
+    dropOnTeam(picked, team.id);
+  });
+  card.addEventListener('keydown', e => {
+    if (!picked || e.target !== card) return;
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    dropOnTeam(picked, team.id);
+  });
+
+  card.append(head, meta, chips, add);
+  return card;
+}
+
+function seatChip(seat) {
+  const chip = document.createElement('span');
+  chip.className = 'seat-chip';
+  chip.dataset.seat = seat.id;
+  const state = seat.state || 'free';
+  chip.dataset.state = state;
+  const label = document.createElement('span');
+  label.textContent = seat.name;
+  const tag = document.createElement('small');
+  tag.textContent = seatLabel(state);
+  const button = document.createElement('button');
+  button.type = 'button';
+  if (state === 'free') {
+    chip.classList.add('draggable');
+    chip.draggable = true;
+    chip.tabIndex = 0;
+    chip.setAttribute('role', 'button');
+    chip.title = 'Drag to another team, or tap and pick a team';
+    chip.addEventListener('dragstart', e => {
+      dragPayload = { kind: 'seat', id: seat.id };
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', seat.name);
+      chip.classList.add('dragging');
+    });
+    chip.addEventListener('dragend', () => {
+      dragPayload = null;
+      chip.classList.remove('dragging');
+    });
+    chip.addEventListener('click', e => {
+      if (e.target.closest('button')) return;
+      togglePick({ kind: 'seat', id: seat.id }, chip);
+    });
+    chip.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      togglePick({ kind: 'seat', id: seat.id }, chip);
+    });
+    button.textContent = '✕';
+    button.title = 'Remove ' + seat.name + ' from the roster';
+    button.onclick = () => {
+      roster.seats = roster.seats.filter(s => s.id !== seat.id);
+      rosterDirty = true;
+      renderRosterEditor();
+    };
+  } else {
+    chip.title = seat.name + ' is ' + seatLabel(state) + ' — release before moving.';
+    button.textContent = '🔓';
+    button.title = state === 'reserved' ? 'Clear the hold on ' + seat.name : 'Release ' + seat.name;
+    button.onclick = () => releaseSeat(seat.id);
+  }
+  chip.append(label, tag, button);
+  return chip;
+}
+
+/* Unassigned names live only in this browser until they are dropped on a team:
+   the server roster has no concept of a seat without a team. */
+function renderTray() {
+  const chips = $('#trayChips');
+  chips.replaceChildren();
+  const count = $('#trayCount');
+  count.textContent = tray.length;
+  count.className = 'badge ' + (tray.length ? 'ok' : 'idle');
+  $('#trayClear').disabled = !tray.length || modeBusy;
+  if (!tray.length) {
+    const none = document.createElement('span');
+    none.className = 'roster-empty';
+    none.textContent = 'Nothing waiting — paste a class list below.';
+    chips.append(none);
+    return;
+  }
+  for (const name of tray) chips.append(trayChip(name));
+}
+
+function trayChip(name) {
+  const chip = document.createElement('span');
+  chip.className = 'seat-chip draggable';
+  chip.draggable = true;
+  chip.tabIndex = 0;
+  chip.setAttribute('role', 'button');
+  chip.title = 'Drag into a team, or tap and pick a team';
+  const label = document.createElement('span');
+  label.textContent = name;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = '✕';
+  button.title = 'Remove ' + name + ' from the list';
+  button.onclick = () => {
+    tray = tray.filter(item => item !== name);
+    renderRosterEditor();
+  };
+  chip.addEventListener('dragstart', e => {
+    dragPayload = { kind: 'tray', name };
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', name);
+    chip.classList.add('dragging');
+  });
+  chip.addEventListener('dragend', () => {
+    dragPayload = null;
+    chip.classList.remove('dragging');
+  });
+  chip.addEventListener('click', e => {
+    if (e.target.closest('button')) return;
+    togglePick({ kind: 'tray', name }, chip);
+  });
+  chip.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    togglePick({ kind: 'tray', name }, chip);
+  });
+  chip.append(label, button);
+  return chip;
+}
+
+function togglePick(payload, chip) {
+  const same = picked && picked.kind === payload.kind &&
+    (payload.kind === 'seat' ? picked.id === payload.id : picked.name === payload.name);
+  clearPick();
+  if (same) return;
+  picked = payload;
+  if (chip) chip.classList.add('selected');
+  const workspace = $('#teamWorkspace');
+  if (workspace) {
+    workspace.classList.add('picking');
+    workspace.classList.toggle('picking-seat', payload.kind === 'seat');
+  }
+  const seat = payload.kind === 'seat' ? roster.seats.find(s => s.id === payload.id) : null;
+  const label = payload.kind === 'tray' ? payload.name : (seat ? seat.name : 'That name');
+  $('#teamsHint').textContent = label + ' picked up — click a team card to move it' +
+    (payload.kind === 'seat' ? ', or the Unassigned tray to take it off a team.' : '.');
+}
+
+function clearPick() {
+  picked = null;
+  for (const el of document.querySelectorAll('.seat-chip.selected')) el.classList.remove('selected');
+  for (const el of document.querySelectorAll('.drop-hot')) el.classList.remove('drop-hot');
+  const workspace = $('#teamWorkspace');
+  if (workspace) workspace.classList.remove('picking', 'picking-seat');
+  const hint = $('#teamsHint');
+  if (hint) hint.textContent = modeHint();
+}
+
+function showTeamError(message) {
+  $('#teamsError').textContent = message;
+  $('#teamsOk').textContent = '';
+}
+
+function dropOnTeam(payload, teamId) {
+  const team = roster.teams.find(t => t.id === teamId);
+  if (!payload || !team) return clearPick();
+  $('#teamsError').textContent = '';
+  const members = roster.seats.filter(s => s.team === teamId);
+  if (payload.kind === 'tray') {
+    if (members.length >= MAX_SEATS) {
+      showTeamError(team.name + ' already holds ' + MAX_SEATS + ' names.');
+      return clearPick();
+    }
+    if (seatByName(payload.name)) {
+      showTeamError(payload.name + ' is already on the roster.');
+      return clearPick();
+    }
+    roster.seats.push({ id: newLocalId('s_'), name: payload.name, team: teamId, state: 'free' });
+    tray = tray.filter(name => name !== payload.name);
+    rosterDirty = true;
+    clearPick();
+    renderRosterEditor();
+    return;
+  }
+  const seat = roster.seats.find(s => s.id === payload.id);
+  if (!seat) return clearPick();
+  if (seat.team === teamId) return clearPick();
+  if (seat.state && seat.state !== 'free') {
+    showTeamError('Release ' + seat.name + ' before moving them to another team.');
+    return clearPick();
+  }
+  if (members.length >= MAX_SEATS) {
+    showTeamError(team.name + ' already holds ' + MAX_SEATS + ' names.');
+    return clearPick();
+  }
+  seat.team = teamId;
+  rosterDirty = true;
+  clearPick();
+  renderRosterEditor();
+}
+
+function dropOnTray(payload) {
+  if (!payload || payload.kind !== 'seat') return clearPick();
+  const seat = roster.seats.find(s => s.id === payload.id);
+  if (!seat) return clearPick();
+  if (seat.state && seat.state !== 'free') {
+    showTeamError('Release ' + seat.name + ' before taking them off a team.');
+    return clearPick();
+  }
+  roster.seats = roster.seats.filter(s => s.id !== seat.id);
+  if (!tray.includes(seat.name)) tray.push(seat.name);
+  rosterDirty = true;
+  $('#teamsError').textContent = '';
+  clearPick();
+  renderRosterEditor();
+}
+
+function removeTeam(team) {
+  const busy = roster.seats.some(s => s.team === team.id && s.state && s.state !== 'free');
+  if (busy) {
+    $('#teamsError').textContent = 'Release ' + team.name + '’s claimed names before removing the team.';
+    return;
+  }
+  roster.teams = roster.teams.filter(t => t.id !== team.id);
+  roster.seats = roster.seats.filter(s => s.team !== team.id);
+  rosterDirty = true;
+  $('#teamsError').textContent = '';
+  renderRosterEditor();
+}
+
+function addTeam() {
+  const used = new Set(roster.teams.map(t => t.color));
+  const color = ROSTER_PALETTE.find(c => !used.has(c)) || ROSTER_PALETTE[roster.teams.length % ROSTER_PALETTE.length];
+  roster.teams.push({ id: newLocalId('t_'), name: 'New team ' + (roster.teams.length + 1), color });
+  rosterDirty = true;
+  $('#teamsError').textContent = '';
+  renderRosterEditor();
+}
+
+function validateRosterDraft() {
+  const teamNames = new Set();
+  for (const team of roster.teams) {
+    const label = team.name.trim();
+    if (!label) return 'Every team needs a name.';
+    if (teamNames.has(label.toLowerCase())) return 'Two teams cannot both be called ' + label + '.';
+    teamNames.add(label.toLowerCase());
+  }
+  const seatNames = new Set();
+  const perTeam = new Map();
+  for (const seat of roster.seats) {
+    const label = seat.name.trim();
+    if (!label) return 'Every name needs text.';
+    if (seatNames.has(label.toLowerCase())) return label + ' is listed twice.';
+    seatNames.add(label.toLowerCase());
+    if (!roster.teams.some(t => t.id === seat.team)) return label + ' has no team.';
+    const count = (perTeam.get(seat.team) || 0) + 1;
+    if (count > MAX_SEATS) return 'At most ' + MAX_SEATS + ' names per team.';
+    perTeam.set(seat.team, count);
+  }
+  return '';
+}
+
+async function saveRoster() {
+  $('#teamsError').textContent = '';
+  $('#teamsOk').textContent = '';
+  const problem = validateRosterDraft();
+  if (problem) { $('#teamsError').textContent = problem; return false; }
+  $('#rosterSave').disabled = true;
+  try {
+    const data = await api('/api/admin/roster', {
+      method: 'POST',
+      body: JSON.stringify({
+        teams: roster.teams.map(t => ({ id: t.id, name: t.name.trim(), color: t.color })),
+        seats: roster.seats.map(s => ({ id: s.id, name: s.name.trim(), team: s.team })),
+      }),
+    });
+    mergeRoster(data.roster);
+    $('#teamsOk').textContent = 'Roster saved — ' + roster.seats.length + ' name(s) ready.' +
+      (tray.length ? ' ' + tray.length + ' still waiting in Unassigned.' : '');
+    pollStats();
+    return true;
+  } catch (err) {
+    $('#teamsError').textContent = err.message;
+    return false;
+  } finally {
+    updateRosterDirtyFlag();
+  }
+}
+
+/* Server-side roster operations reload the draft, so persist pending edits first. */
+async function flushRoster() {
+  if (!rosterDirty) return true;
+  return await saveRoster();
+}
+
+async function rerollTeam(team) {
+  if (!(await flushRoster())) return;
+  try {
+    const data = await api('/api/admin/roster/reroll',
+      { method: 'POST', body: JSON.stringify({ team: team.id }) });
+    mergeRoster(data.roster);
+    const fresh = roster.teams.find(t => t.id === team.id);
+    $('#teamsError').textContent = '';
+    $('#teamsOk').textContent = fresh ? 'Rolled ' + fresh.name + '.' : 'Team name rerolled.';
+    pollStats();
+  } catch (err) { $('#teamsError').textContent = err.message; }
+}
+
+async function releaseSeat(seatId) {
+  if (!(await flushRoster())) return;
+  try {
+    const data = await api('/api/admin/roster/release',
+      { method: 'POST', body: JSON.stringify({ seat: seatId }) });
+    mergeRoster(data.roster);
+    $('#teamsOk').textContent = 'Name released — the team keeps its land.';
+    pollStats();
+  } catch (err) { $('#teamsError').textContent = err.message; }
+}
+
+async function releaseAllSeats() {
+  if (!confirm('Release every claimed name? Teams keep their land and capitals.')) return;
+  if (!(await flushRoster())) return;
+  try {
+    const data = await api('/api/admin/roster/release-all', { method: 'POST', body: '{}' });
+    mergeRoster(data.roster);
+    $('#teamsOk').textContent = (data.released || 0) + ' name(s) released.';
+    pollStats();
+  } catch (err) { $('#teamsError').textContent = err.message; }
+}
+
+async function changeMode(value) {
+  if (modeBusy || value === roster.mode) return;
+  const label = value === 'team' ? 'Teams' : 'Individual';
+  if (rosterDirty && !confirm('You have unsaved roster changes. Switch to ' + label + ' and discard them?')) {
+    return;
+  }
+  $('#teamsError').textContent = '';
+  $('#teamsOk').textContent = '';
+  modeBusy = true;
+  clearPick();
+  renderModeCards();
+  try {
+    const data = await api('/api/admin/mode', { method: 'POST', body: JSON.stringify({ mode: value }) });
+    rosterDirty = false;
+    mergeRoster(data.roster);
+    $('#teamsOk').textContent = value === 'team'
+      ? 'Team mode is on — add names, drag them into teams, then press Save roster.'
+      : 'Individual mode is on — students type their own names and the team roster is hidden.';
+    pollStats();
+  } catch (err) {
+    $('#teamsError').textContent = err.message;
+  } finally {
+    modeBusy = false;
+    renderModeCards();
+  }
+}
+
+function applyPaste() {
+  const byName = new Map(roster.teams.map(t => [t.name.trim().toLowerCase(), t]));
+  const known = new Set(roster.seats.map(s => s.name.trim().toLowerCase()));
+  for (const name of tray) known.add(name.trim().toLowerCase());
+  const perTeam = new Map(roster.teams.map(t => [
+    t.id, roster.seats.filter(s => s.team === t.id).length,
+  ]));
+  let added = 0, staged = 0, skipped = 0;
+  for (const line of $('#pasteBox').value.split(/\r?\n/)) {
+    const raw = line.trim();
+    if (!raw) continue;
+    const at = raw.lastIndexOf(',');
+    const name = (at > 0 ? raw.slice(0, at) : raw).trim().slice(0, 20);
+    const team = at > 0 ? byName.get(raw.slice(at + 1).trim().toLowerCase()) : null;
+    if (!name || known.has(name.toLowerCase()) ||
+        (team && (perTeam.get(team.id) || 0) >= MAX_SEATS)) {
+      skipped++;
+      continue;
+    }
+    if (team) {
+      roster.seats.push({ id: newLocalId('s_'), name, team: team.id, state: 'free' });
+      perTeam.set(team.id, (perTeam.get(team.id) || 0) + 1);
+      added++;
+    } else {
+      tray.push(name);
+      staged++;
+    }
+    known.add(name.toLowerCase());
+  }
+  if (added || staged) rosterDirty = true;
+  $('#pasteBox').value = '';
+  renderRosterEditor();
+  $('#pasteInfo').textContent = added + ' assigned, ' + staged + ' unassigned' +
+    (skipped ? ', ' + skipped + ' skipped' : '') + ' — press Save roster.';
+}
+
+// -------- utils --------
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+}
+function escapeAttr(s) { return escapeHtml(s); }
+
+// -------- wiring --------
+$('#loginBtn').addEventListener('click', doLogin);
+$('#tokenInput').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+$('#logoutBtn').addEventListener('click', doLogout);
+
+// -------- tabs / dashboard sizing --------
+function fitDashboard() {
+  const tabs = document.querySelector('.tabs');
+  if (!tabs || !state.authed) return;
+  const bottom = tabs.getBoundingClientRect().bottom;
+  document.documentElement.style.setProperty(
+    '--dash-h', Math.max(320, Math.round(window.innerHeight - bottom)) + 'px');
+}
+
+function showTab(name) {
+  const known = ['dashboard', 'questions', 'results'];
+  if (!known.includes(name)) name = 'dashboard';
+  document.querySelectorAll('.tab').forEach(t =>
+    t.classList.toggle('active', t.dataset.tab === name));
+  document.querySelectorAll('.panel').forEach(p =>
+    p.classList.toggle('active', p.id === 'panel-' + name));
+  const dash = name === 'dashboard' && state.authed;
+  document.body.classList.toggle('dash-active', dash);
+  if (dash) {
+    window.scrollTo(0, 0);
+    fitDashboard();
+  }
+  if (name === 'results') loadGames();
+  if (name === 'questions') loadQuestions(true);
+}
+
+// -------- players overlay --------
+function openPlayers() {
+  const view = $('#playersView');
+  if (!view) return;
+  view.classList.remove('hidden');
+  $('#playersBtn').setAttribute('aria-expanded', 'true');
+  renderAdminTrend();
+  const close = $('#playersClose');
+  if (close) close.focus();
+}
+
+function closePlayers() {
+  const view = $('#playersView');
+  if (!view || view.classList.contains('hidden')) return;
+  view.classList.add('hidden');
+  const btn = $('#playersBtn');
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+  if (btn && state.authed) btn.focus();
+}
+
+document.querySelectorAll('.tab').forEach(tab =>
+  tab.addEventListener('click', () => showTab(tab.dataset.tab)));
+
+// -------- teams overlay --------
+function openTeams() {
+  const view = $('#teamsView');
+  if (!view) return;
+  view.classList.remove('hidden');
+  $('#teamsBtn').setAttribute('aria-expanded', 'true');
+  clearPick();
+  $('#teamsError').textContent = '';
+  $('#teamsOk').textContent = '';
+  loadRoster();
+  const close = $('#teamsClose');
+  if (close) close.focus();
+}
+
+function closeTeams(force) {
+  const view = $('#teamsView');
+  if (!view || view.classList.contains('hidden')) return;
+  if (!force && rosterDirty) {
+    if (!confirm('Close with unsaved roster changes? Your edits will be lost.')) return;
+    rosterDirty = false;
+  }
+  view.classList.add('hidden');
+  const btn = $('#teamsBtn');
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+  if (btn && state.authed) btn.focus();
+}
+
+$('#teamsBtn').addEventListener('click', openTeams);
+$('#teamsClose').addEventListener('click', closeTeams);
+$('#teamsView').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeTeams();
+});
+$('#teamAdd').addEventListener('click', addTeam);
+$('#rosterSave').addEventListener('click', saveRoster);
+$('#rosterReleaseAll').addEventListener('click', releaseAllSeats);
+$('#pasteApply').addEventListener('click', applyPaste);
+for (const card of document.querySelectorAll('#modeSwitch .mode-card')) {
+  card.addEventListener('click', () => changeMode(card.dataset.mode));
+}
+$('#trayClear').addEventListener('click', () => {
+  if (tray.length && !confirm('Remove the ' + tray.length + ' unassigned name(s)? They are not saved yet.')) return;
+  tray = [];
+  renderRosterEditor();
+});
+$('#rosterTray').addEventListener('dragover', e => {
+  if (!dragPayload && !picked) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  $('#rosterTray').classList.add('drop-hot');
+});
+$('#rosterTray').addEventListener('dragleave', e => {
+  if (!$('#rosterTray').contains(e.relatedTarget)) $('#rosterTray').classList.remove('drop-hot');
+});
+$('#rosterTray').addEventListener('drop', e => {
+  e.preventDefault();
+  $('#rosterTray').classList.remove('drop-hot');
+  const payload = dragPayload;
+  dragPayload = null;
+  if (payload) dropOnTray(payload);
+});
+$('#rosterTray').addEventListener('click', e => {
+  if (!picked) return;
+  if (e.target.closest('.seat-chip, button, input')) return;
+  dropOnTray(picked);
+});
+
+$('#playersBtn').addEventListener('click', openPlayers);
+$('#playersClose').addEventListener('click', closePlayers);
+$('#playersView').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closePlayers();
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!$('#teamsView').classList.contains('hidden')) closeTeams();
+  else if (!$('#playersView').classList.contains('hidden')) closePlayers();
+});
+window.addEventListener('resize', () => { if (state.authed) { fitDashboard(); renderAdminTrend(); } });
+
+$('#playersBody').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-act]');
+  if (btn) playerAction(btn.dataset.act, btn.dataset.id);
+});
+
+$('#questionForm').onsubmit = e => { e.preventDefault(); saveQuestion(); };
+$('#qArchive').onclick = () => saveQuestion(true);
+$('#qNew').onclick = () => { editQuestion(null); $('#qPrompt').focus(); };
+$('#qSeed').onclick = seedQuestions;
+$('#qReplace').onclick = replaceQuestions;
+$('#qType').onchange = setFormat;
+$('#addOption').onclick = () => addOption();
+$('#qSearch').oninput = renderBank;
+$('#catAll').onclick = () => toggleAllCategories(true);
+$('#catNone').onclick = () => toggleAllCategories(false);
+$('#catSave').onclick = saveTopics;
+$('#reportRefresh').onclick = loadGames;
+$('#resultGame').onchange = loadReport;
+$('#labelForm').onsubmit = async e => {
+  e.preventDefault();
+  try {
+    await api('/api/admin/games/rename',{method:'POST',body:JSON.stringify({
+      game:Number($('#resultGame').value),label:$('#classLabel').value})});
+    await loadGames();
+  } catch (err) { $('#reportError').textContent = err.message; }
+};
+editQuestion(null);
+
+$('#startBtn').addEventListener('click', () => gameAction('start'));
+$('#pauseBtn').addEventListener('click', () => gameAction('pause'));
+$('#resumeBtn').addEventListener('click', () => gameAction('resume'));
+$('#stopBtn').addEventListener('click', () => gameAction('stop',
+  'Stop the session? The current game ends and players are locked out until Restart or New session.'));
+$('#restartBtn').addEventListener('click', () => gameAction('restart',
+  'Restart? The board is cleared, a new game row starts, and players wait for Start.'));
+$('#newSessionBtn').addEventListener('click', () => gameAction('new-session',
+  'Create a new session with a brand-new map? Every territory is redrawn and players wait for Start.'));
+$('#broadcastBtn').addEventListener('click', sendBroadcast);
+$('#broadcastMsg').addEventListener('keydown', e => { if (e.key === 'Enter') sendBroadcast(); });
+$('#joinLink').addEventListener('click', copyJoinAddress);
+
+document.querySelectorAll('.filter-chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    chip.classList.toggle('active');
+    state.logFilters = new Set();
+    document.querySelectorAll('.filter-chip.active').forEach(c => {
+      c.dataset.kinds.split(',').forEach(k => state.logFilters.add(k));
+    });
+    renderLog();
+  });
+});
+
+$('#logClear').addEventListener('click', () => {
+  state.events = [];
+  renderLog();
+});
+
+$('#logAutoScroll').addEventListener('change', () => {
+  if ($('#logAutoScroll').checked) {
+    const body = $('#logBody');
+    if (body) body.scrollTop = body.scrollHeight;
+  }
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) stopPolling();
+  else if (state.authed) startPolling();
+});
+
+if (!consumeLoginLink()) checkAuth();
+})();
+</script>
+</body>
+</html>

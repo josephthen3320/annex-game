@@ -1,0 +1,2150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ANNEX.cs</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23d2fa69'/%3E%3Ctext x='16' y='23' font-size='20' font-family='sans-serif' text-anchor='middle' fill='%23172117'%3E%E2%97%88%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#101714" />
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #16213b;
+    --panel-2: #1e293b;
+    --line: #334155;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --ok: #22c55e;
+    --bad: #ef4444;
+    --accent: #38bdf8;
+    --gold: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(1200px 600px at 70% -10%, #1e3a5f 0%, var(--bg) 60%);
+    color: var(--text);
+    min-height: 100%;
+  }
+  header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(11, 17, 32, .7);
+    backdrop-filter: blur(6px);
+    position: sticky; top: 0; z-index: 10;
+  }
+  header h1 { font-size: 17px; margin: 0; letter-spacing: .3px; }
+  header .sub { color: var(--muted); font-size: 12px; }
+  .dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--bad); margin-left: auto;
+    box-shadow: 0 0 8px currentColor; color: var(--bad);
+    transition: background .2s, color .2s;
+  }
+  .dot.online { background: var(--ok); color: var(--ok); }
+
+  main {
+    display: flex; gap: 18px; padding: 18px;
+    align-items: flex-start; flex-wrap: wrap;
+  }
+  .board-wrap { flex: 1 1 480px; min-width: 300px; }
+  aside { flex: 0 1 360px; min-width: 280px; display: flex; flex-direction: column; gap: 14px; }
+
+  #grid {
+    position: relative;
+    width: 100%;
+    aspect-ratio: var(--cols, 10) / var(--rows, 10);
+  }
+  /* Glow filters live on the wrapper: a clip-path would otherwise cut away
+     the tile's own drop-shadow, so the wrapper carries position + filter and
+     the button inside carries the clipped organic shape. */
+  .tile-wrap {
+    position: absolute;
+    pointer-events: none;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,.45));
+    transition: filter .15s;
+  }
+  .tile {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    aspect-ratio: auto;
+    background: #5f7357;
+    background-image: linear-gradient(135deg, rgba(255,255,255,.08), transparent 48%);
+    cursor: default;
+    font-size: 0;
+    pointer-events: auto;
+  }
+  .tile.owned { background-image: linear-gradient(135deg, rgba(255,255,255,.16), transparent 48%); }
+  .tile.allowed { cursor: pointer; }
+  .tile-wrap.mine {
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)) drop-shadow(0 0 2px rgba(255,255,255,.55));
+  }
+  .tile-wrap.allowed {
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)) drop-shadow(0 0 2.5px #fff) drop-shadow(0 0 6px rgba(255,255,255,.75));
+  }
+  .tile-wrap.allowed:not(.capital) { animation: glow 1.1s ease-in-out infinite; }
+  .tile-wrap.allowed.steal {
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)) drop-shadow(0 0 2.5px #ffb4b4) drop-shadow(0 0 6px rgba(248,113,113,.85));
+  }
+  .tile-wrap.allowed.steal:not(.capital) { animation: glowSteal 1.1s ease-in-out infinite; }
+  .tile-wrap.selected {
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)) drop-shadow(0 0 3px #fff) drop-shadow(0 0 8px #fff);
+  }
+  .tile-wrap.capital {
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)) drop-shadow(0 0 2.5px #ffd373) drop-shadow(0 0 7px rgba(251,191,36,.8));
+  }
+  .tile-wrap.allowed, .tile-wrap.selected { z-index: 2; }
+  .tile-wrap.capital { z-index: 1; }
+  @keyframes glow {
+    50% { filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)) drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px #fff); }
+  }
+  @keyframes glowSteal {
+    50% { filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)) drop-shadow(0 0 3px #ffb4b4) drop-shadow(0 0 9px rgba(248,113,113,1)); }
+  }
+  @keyframes flash {
+    0%   { filter: brightness(1.9) drop-shadow(0 0 5px #fff); }
+    100% { filter: brightness(1); }
+  }
+  .tile-wrap.flash { animation: flash .7s ease; }
+  @keyframes hitFlash {
+    0%   { filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)) drop-shadow(0 0 4px #f87171) drop-shadow(0 0 16px rgba(239,68,68,.95)); }
+    55%  { filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)) drop-shadow(0 0 3px #f87171) drop-shadow(0 0 10px rgba(239,68,68,.7)); }
+    100% { filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)); }
+  }
+  /* A lost territory pulses red; the id keeps it winning over the allowed /
+     capital glow animations that sit on the same wrapper. */
+  #grid .tile-wrap.hit { animation: hitFlash .9s ease; z-index: 4; }
+
+  .region-label {
+    position: absolute; z-index: 3;
+    transform: translate(-50%, -50%);
+    display: flex; flex-direction: column; align-items: center; gap: 1px;
+    line-height: 1.2; text-align: center; white-space: nowrap;
+    pointer-events: none;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,.55));
+  }
+  /* Label type is sized from the rendered cell (--cell is set in JS) so the
+     board scales with the viewport. Names use a single size for every
+     territory, however large or small its region is. */
+  .label-icons { display: flex; align-items: center; gap: 3px; font-size: clamp(11px, calc(var(--cell, 52px) * .34), 30px); min-height: 1em; }
+  .capital-icon { color: #17210f; background: #ffd373; border-radius: 3px; padding: 0 4px; font-family: Barlow, sans-serif; font-weight: 700; line-height: 1.3; font-size: clamp(10px, calc(var(--cell, 52px) * .3), 27px); box-shadow: 0 1px 2px rgba(0,0,0,.4); }
+  .star-icon { color: #ffe193; text-shadow: 0 1px 2px #332d16; font-size: clamp(11px, calc(var(--cell, 52px) * .34), 30px); }
+  .fort-mark { color: #e9f2ff; font-family: Consolas, monospace; font-weight: 700; line-height: 1; letter-spacing: .5px; font-size: clamp(10px, calc(var(--cell, 52px) * .3), 26px); text-shadow: 0 1px 2px rgba(0,0,0,.7); }
+  .label-name { color: #fff; font-family: Barlow, sans-serif; font-weight: 700; line-height: 1.15; letter-spacing: .2px; font-size: clamp(9px, calc(var(--cell, 52px) * .27), 24px); text-shadow: 0 1px 2px rgba(0,0,0,.85), 0 0 8px rgba(0,0,0,.35); }
+  .label-tier { color: #dfe9d4; font-family: Consolas, monospace; font-weight: 600; line-height: 1.3; font-size: clamp(6.5px, calc(var(--cell, 52px) * .15), 12px); letter-spacing: .08em; text-shadow: 0 1px 2px rgba(0,0,0,.8); opacity: .85; }
+  .label-value { color: #ffe193; font-family: Consolas, monospace; font-weight: 700; line-height: 1.25; font-size: clamp(8px, calc(var(--cell, 52px) * .25), 24px); text-shadow: 0 1px 2px rgba(0,0,0,.8); }
+  .dmg-float {
+    position: absolute; z-index: 5;
+    transform: translate(-50%, -50%);
+    color: #fecaca;
+    font-family: Consolas, monospace;
+    font-weight: 700;
+    line-height: 1;
+    font-size: clamp(14px, calc(var(--cell, 52px) * .34), 32px);
+    text-shadow: 0 2px 5px rgba(0,0,0,.9), 0 0 14px rgba(239,68,68,.95);
+    pointer-events: none;
+    animation: dmgFloat 1.4s ease-out forwards;
+  }
+  @keyframes dmgFloat {
+    0%   { opacity: 0; transform: translate(-50%, -40%) scale(.65); }
+    16%  { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+    100% { opacity: 0; transform: translate(-50%, -130%) scale(1); }
+  }
+  .ferry-lines { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+  .ferry-lines path { fill: none; stroke: rgba(190, 225, 240, .5); stroke-width: .16; stroke-dasharray: .45 .4; stroke-linecap: round; }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+  }
+  .card h2 {
+    margin: 0 0 10px; font-size: 12px; letter-spacing: 1.2px;
+    text-transform: uppercase; color: var(--muted); font-weight: 600;
+  }
+
+  #timerTrack {
+    height: 4px; background: var(--line);
+    border-radius: 2px; overflow: hidden;
+    margin-bottom: 12px; opacity: 0;
+    transition: opacity .2s;
+  }
+  #timerTrack.active { opacity: 1; }
+  #timerBar {
+    height: 100%; width: 100%;
+    background: var(--ok);
+    transform-origin: left center;
+  }
+
+  .q-text { font-size: 15px; line-height: 1.45; margin-bottom: 12px; white-space: pre-wrap; }
+  /* Category the drawn question came from; the game master can narrow play. */
+  .q-topic {
+    align-self: flex-start; margin-bottom: 2px;
+    padding: 2px 9px; border-radius: 999px;
+    border: 1px solid rgba(210,250,105,.35); background: rgba(210,250,105,.08);
+    color: var(--accent); font-size: 11px; letter-spacing: .05em; text-transform: uppercase;
+  }
+  .options { display: flex; flex-direction: column; gap: 8px; }
+  .option {
+    text-align: left;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    color: var(--text);
+    font-size: 14px;
+    cursor: pointer;
+    transition: background .12s, border-color .12s, transform .08s;
+  }
+  .option:hover:not(:disabled) { background: #27374f; border-color: #475569; }
+  .option:active:not(:disabled) { transform: scale(.99); }
+  .option:disabled { cursor: default; opacity: .75; }
+  .option.correct { background: rgba(34,197,94,.18); border-color: var(--ok); opacity: 1; }
+  .option.wrong   { background: rgba(239,68,68,.18); border-color: var(--bad); opacity: 1; }
+
+  #status-line { margin-top: 12px; font-size: 13px; color: var(--muted); min-height: 18px; }
+  #status-line.good { color: var(--ok); }
+  #status-line.bad  { color: var(--bad); }
+
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .badge {
+    font-size: 11px; padding: 3px 8px; border-radius: 999px;
+    background: rgba(251,191,36,.15);
+    border: 1px solid rgba(251,191,36,.45);
+    color: var(--gold);
+  }
+  .badge.fast  { background: rgba(56,189,248,.15); border-color: rgba(56,189,248,.5); color: var(--accent); }
+  .badge.fire  { background: rgba(248,113,113,.15); border-color: rgba(248,113,113,.5); color: #fca5a5; }
+  .badge.sniper { background: rgba(168,85,247,.15); border-color: rgba(168,85,247,.5); color: #c4b5fd; }
+
+  .explanation {
+    margin-top: 10px; font-size: 13px; color: var(--muted);
+    border-left: 3px solid var(--line); padding-left: 10px;
+  }
+
+  .player {
+    display: flex; align-items: center; gap: 9px;
+    padding: 6px 0; font-size: 14px;
+  }
+  .swatch { width: 13px; height: 13px; border-radius: 4px; flex: 0 0 auto; }
+  .pname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .streak {
+    font-size: 11px; color: #fca5a5; min-width: 0;
+    white-space: nowrap; overflow: hidden;
+  }
+  .score {
+    margin-left: auto; color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    display: inline-block; transition: color .4s, transform .4s;
+  }
+  .score.up   { color: var(--ok); transform: scale(1.25); }
+  .score.down { color: var(--bad); transform: scale(1.25); }
+  .score .obj { color: var(--gold); font-size: 11px; margin-left: 4px; }
+  .player.me .pname { font-weight: 700; }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
+    background: #0f172a; border: 1px solid var(--line);
+    padding: 10px 18px; border-radius: 999px; font-size: 13px;
+    opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s;
+    z-index: 60; max-width: 90vw;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toast.urgent { border-color: var(--bad); background: #2a0f0f; }
+
+  #vignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 30;
+    box-shadow: inset 0 0 160px 24px rgba(239,68,68,.75);
+    opacity: 0; transition: opacity .3s;
+  }
+  #vignette.show { opacity: 1; }
+  #vignette.heavy { box-shadow: inset 0 0 220px 56px rgba(239,68,68,.92); }
+
+  @keyframes shake {
+    10%, 90% { transform: translate(-2px, 1px); }
+    20%, 80% { transform: translate(3px, -1px); }
+    30%, 50%, 70% { transform: translate(-4px, 2px); }
+    40%, 60% { transform: translate(4px, -2px); }
+  }
+  main.shake { animation: shake .5s; }
+
+  :root { --bg:#101714; --panel:#19211d; --panel-2:#29342d; --line:#3b473e; --text:#eff2de; --muted:#b0bbaa; --accent:#d2fa69; --gold:#ffd373; }
+  body {background:var(--bg);font-family:Barlow,"Segoe UI",sans-serif}
+  header {padding:16px clamp(18px,4vw,68px);background:#131b16;border-color:var(--line)}
+  header h1 {font-size:24px;letter-spacing:-1.3px;display:flex;align-items:center}
+  .suffix {color:var(--accent);font-weight:400}
+  .mark {display:inline-grid;place-items:center;background:var(--accent);color:#172117;width:32px;height:32px;border-radius:7px;margin-right:9px;font-size:30px}
+  header .sub {border-left:1px solid var(--line);padding-left:14px;font-size:14px}
+  .connection {margin-left:auto;display:flex;align-items:center;gap:8px;font:13px Consolas,monospace;color:var(--muted)}
+  .dot {width:7px;height:7px;box-shadow:none}
+  main {max-width:1530px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(286px,340px);gap:24px;padding:clamp(16px,3vw,48px) clamp(16px,4vw,68px)}
+  .board-wrap,.card {min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+  aside {min-width:0}
+  .section-head {display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .board-wrap>.section-head {padding:16px 22px;border-bottom:1px solid var(--line)}
+  h2,.card h2 {margin:0;font-size:20px;font-weight:650;letter-spacing:-.6px;text-transform:none;color:var(--text)}
+  .map-size,.legend {font:13px Consolas,monospace;color:var(--muted)}
+  .map-field {position:relative;isolation:isolate;padding:clamp(14px,2.4vw,34px) clamp(14px,3vw,44px);background-color:#12333f;background-image:radial-gradient(#24505c 1px,transparent 1px);background-size:20px 20px}
+  #contours {position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+  .compass {position:absolute;top:13px;right:16px;text-align:center;font:12px Consolas,monospace;color:#b2c0a7}
+  /* The board keeps its aspect ratio but is capped by the viewport height (with
+     room for the page chrome) as well as by the column width; --map-ar is set
+     from the server grid in buildGrid(). */
+  .map-inner {--map-ar:1;width:min(100%,920px,max(320px,calc((100vh - 330px) * var(--map-ar))));width:min(100%,920px,max(320px,calc((100svh - 330px) * var(--map-ar))));margin:auto;display:grid;grid-template-columns:22px 1fr;grid-template-rows:22px 1fr}
+  #colLabels,#rowLabels {display:grid;place-items:center;font-family:Consolas,monospace;font-size:clamp(8px,calc(var(--cell,52px) * .22),13px);color:#bdc8ae}
+  #colLabels {grid-column:2} #rowLabels {grid-column:1;grid-row:2}
+  #grid {grid-column:2;grid-row:2}
+  .tile:disabled {opacity:1}
+  .tile:focus-visible,button:focus-visible,summary:focus-visible {outline:3px solid white;outline-offset:1px}
+  .legend {display:flex;flex-wrap:wrap;gap:10px 20px;padding:14px 20px;border-top:1px solid var(--line)}
+  .legend span {display:flex;align-items:center;gap:7px}.legend i {width:12px;height:12px;border-radius:2px}
+  .legend b {color:var(--gold)} .neutral-key {background:#5f7357;border:1px solid #84927c}.owned-key {background:linear-gradient(135deg,#38bdf8 50%,#f472b6 50%)}.ferry-key {background:transparent;border:none;border-top:2px dashed rgba(190,225,240,.6)}
+  .card {padding:20px} .card p,.q-text {font-size:16px;line-height:1.5}
+  .card p {color:var(--muted);margin:12px 0 18px}
+  label {display:block;margin:16px 0 7px;font-size:14px}
+  .join-box input,.join-box button {width:100%;border-radius:6px;padding:11px 12px;font:inherit}
+  .join-box input {color:var(--text);background:var(--bg);border:1px solid var(--line)}
+  .join-box button {margin-top:10px;background:var(--accent);color:#192110;border:none;font-weight:700;cursor:pointer}
+  .join-box button:disabled {opacity:.65;cursor:default}
+  .hidden,[hidden] {display:none!important}
+  #leaderboard,#timerTrack {margin-top:14px} summary {cursor:pointer;font-weight:600}
+  /* Standings: a podium for the top three, then everyone's points over time. */
+  .podium {display:flex;align-items:flex-end;gap:6px;margin-top:14px}
+  .podium .pod {flex:1;min-width:0;text-align:center;background:rgba(255,255,255,.04);border:1px solid var(--line);border-bottom:3px solid var(--pc,#84927c);border-radius:8px 8px 4px 4px;padding:6px 4px}
+  .podium .pod.first {padding-top:12px}
+  .podium .pod.me {background:rgba(210,250,105,.09)}
+  .podium .rank {display:block;font:700 10px Consolas,monospace;color:var(--muted);letter-spacing:.04em}
+  .podium .pod.first .rank {color:var(--gold)}
+  .podium .who {display:block;font-size:11px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .podium .pts {display:block;font:700 12px Consolas,monospace;font-variant-numeric:tabular-nums}
+  .trend {margin-top:14px}
+  .trend-head {display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}
+  #trendChart {display:block;width:100%;height:auto;margin-top:6px;background:rgba(0,0,0,.18);border:1px solid var(--line);border-radius:8px}
+  @media(max-width:780px){main {display:flex;flex-direction:column}.board-wrap,aside {width:100%;flex:auto}.map-field{padding:16px 18px}.card {padding:16px} header .sub{display:none}}
+  /* Wide layouts float the command post over the map while a question owns it:
+     tiles are locked during a question, so the overlay never hides a playable
+     territory. syncPromptDock() moves the card in and out. */
+  @media(min-width:1100px){
+    #assessment.map-overlay {position:absolute;top:clamp(12px,1.6vw,20px);right:clamp(12px,1.6vw,20px);z-index:8;width:clamp(280px,36%,420px);max-height:calc(100% - 2 * clamp(12px,1.6vw,20px));overflow:auto;background:rgba(22,33,59,.97);border-color:#475569;box-shadow:0 22px 54px rgba(0,0,0,.6);backdrop-filter:blur(6px);animation:overlayIn .18s ease-out}
+    @keyframes overlayIn {from {opacity:0;transform:translateY(-6px)}}
+  }
+  @media(prefers-reduced-motion:reduce){.tile,main,#vignette,.dmg-float {animation:none!important;transition:none!important}}
+  .command-meta {color:var(--accent);font:14px Consolas,monospace}
+  #question {line-height:1.45}.order-button {border:0;border-radius:6px;padding:10px 14px;background:var(--accent);color:#151d17;font:600 16px inherit;font-family:inherit;font-size:16px;cursor:pointer}
+  #question input[type=text] {background:var(--bg);border:1px solid var(--line);color:var(--text);font:inherit;padding:10px;border-radius:6px;width:100%}
+  #question label.option {margin:0;display:flex;align-items:center;gap:8px}
+  #orderTitle {margin:12px 0;font-weight:600}
+  .fill-text {white-space:pre-wrap}
+  #question input.blank-input {display:inline-block;width:9ch;min-width:70px;background:var(--bg);border:1px solid var(--line);border-bottom:2px solid var(--accent);border-radius:4px;color:var(--text);font:14px Consolas,monospace;padding:2px 6px;margin:0 2px}
+  .code-block {background:#0f1712;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:13px/1.5 Consolas,monospace;white-space:pre-wrap;color:#d9e7c4;margin:0 0 12px;overflow:auto}
+  .trace-table {border-collapse:collapse;width:100%;font:13px Consolas,monospace;margin:0 0 12px}
+  .trace-table th,.trace-table td {border:1px solid var(--line);padding:4px 6px;text-align:left}
+  .trace-table th {background:rgba(255,255,255,.06);font-weight:600}
+  #question .trace-table input {width:100%;background:var(--bg);border:1px solid var(--line);border-bottom:2px solid var(--accent);color:var(--text);font:inherit;padding:3px 4px;border-radius:3px}
+  .order-picked {display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--muted);min-height:6px}
+  .order-picked b {color:var(--accent);font-family:Consolas,monospace}
+  .option.picked {border-color:var(--accent);background:rgba(210,250,105,.14)}
+  .option.picked:disabled {opacity:.9}
+  #battlesList {display:flex;flex-direction:column;gap:6px}
+  .battle {display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px}
+  .battle.active {border-color:var(--accent)}
+  .battle-who {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .battle-clock {color:var(--muted);font:13px Consolas,monospace}
+  .battle-btn {border:0;border-radius:6px;padding:5px 10px;background:var(--accent);color:#151d17;font-weight:600;cursor:pointer;font-size:13px}
+  /* Team mode: the roster picker and the "are you really …?" step. */
+  .roster-hint {font-size:13px;color:var(--muted);margin:0 0 4px}
+  .roster-team {display:flex;align-items:center;gap:8px;margin:14px 0 6px;font:600 11px Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .roster-team .swatch {width:11px;height:11px;border-radius:3px}
+  .roster-team .roster-count {margin-left:auto;font-weight:400;letter-spacing:0;text-transform:none}
+  .roster-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}
+  .seat {display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);color:var(--text);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+  .seat small {color:var(--muted);font-size:9px;letter-spacing:.06em;text-transform:uppercase}
+  .seat.mine {border-color:var(--accent)}
+  .join-box .seat {width:100%;margin-top:0;font-weight:400;background:var(--panel-2);color:var(--text);border:1px solid var(--line)}
+  .join-box .seat:disabled {opacity:.45;cursor:default}
+  .confirm-actions {display:flex;gap:8px;margin-top:4px}
+  .join-box .confirm-actions button {width:auto;margin-top:0}
+  .join-box .ghost-button {background:transparent;border:1px solid var(--line);color:var(--text);font-weight:600}
+  .battle-teams {color:var(--muted);font-size:11px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1><span class="mark" aria-hidden="true">◈</span> ANNEX<span class="suffix">.cs</span></h1>
+  <span class="sub">Multiplayer conquest</span>
+  <div class="connection"><i class="dot" id="connDot"></i><span id="connLabel" role="status">Connecting</span></div>
+</header>
+
+<main id="main">
+  <section class="board-wrap" aria-labelledby="map-title">
+    <div class="section-head"><h2 id="map-title">Territory map</h2><span class="map-size" id="mapSize"></span></div>
+    <div class="map-field"><canvas id="contours" aria-hidden="true"></canvas>
+      <div class="compass" aria-hidden="true">N<br>▲</div>
+      <div class="map-inner"><div id="colLabels" aria-hidden="true"></div><div id="rowLabels" aria-hidden="true"></div><div id="grid" aria-label="Territory map"></div></div>
+    </div>
+    <div class="legend"><span><b>♛</b> Capital city</span><span><b>★</b> Objective ×3</span><span><b>▰</b> Wall layer</span><span><i class="ferry-key"></i> Ferry route</span><span>Name · value · tier (I–III)</span></div>
+  </section>
+  <aside>
+    <section id="overlay" class="card join-box">
+      <h2>Join the game</h2>
+      <p id="joinIntro">Command an outpost, expand across the frontier, and fortify your holdings. Each order takes a computer science challenge.</p>
+      <div id="soloBox">
+        <label for="nameInput">Player name</label>
+        <input id="nameInput" maxlength="20" placeholder="Enter your name" autocomplete="off">
+        <button id="joinBtn" disabled>Connecting…</button>
+      </div>
+      <div id="rosterBox" hidden>
+        <p class="roster-hint">Pick your name — it stays yours until the game master releases it.</p>
+        <div id="rosterList"></div>
+      </div>
+      <div id="confirmBox" hidden>
+        <p id="confirmText" class="roster-hint"></p>
+        <div class="confirm-actions">
+          <button id="confirmYes" type="button">Yes, that’s me</button>
+          <button id="confirmNo" type="button" class="ghost-button">No, go back</button>
+        </div>
+      </div>
+    </section>
+    <section class="card" id="assessment" hidden>
+      <div class="section-head"><h2>Command post</h2><span class="command-meta" id="supply"></span></div><div id="orderTitle"></div>
+      <div id="timerTrack"><div id="timerBar"></div></div>
+      <div id="question">Select an outlined territory.</div>
+      <div id="status-line" role="status"></div><div id="badges" class="badges"></div>
+    </section>
+    <section class="card" id="battlesCard" hidden>
+      <div class="section-head"><h2>Battles</h2><span class="map-size" id="orderSlots"></span></div>
+      <div id="battlesList"></div>
+    </section>
+    <section class="card"><div class="section-head"><h2 id="standingsTitle">Standings</h2><span class="map-size">Points</span></div>
+      <div id="podium" class="podium hidden" aria-label="Podium"></div>
+      <div id="trendBox" class="trend">
+        <div class="trend-head"><span>Points over time</span><span id="trendMeta" class="map-size"></span></div>
+        <svg id="trendChart" viewBox="0 0 300 118" role="img" aria-label="Points over time"></svg>
+      </div>
+      <div id="leaderboard"></div>
+    </section>
+    <details class="card"><summary>How to play</summary><div id="helpSolo"><p>A game master starts the session — until then the board is locked. Select an outlined territory and issue an order. Every territory has a name and a land value in the thousands — value follows the ground: hubs, corridors, territories beside stars, ferry gateways and the largest citadels are worth more, while remote outposts are worth least. Your score is the value of everything you hold. Its tier (I Outpost, II Depot, III Citadel) is shown under the name and sets how hard its questions are.</p><p>Islands sit apart from the continent and are reached by dashed ferry routes. You join with one territory, marked ♛ as your capital. It counts double, can never be captured, and always asks the hardest questions when sieged. Sacking an enemy capital pays a big bounty.</p><p>A capture earns one supply, or two for a fast answer. Spend one supply on a first wall and two on a second. Each layer adds 100 points and absorbs one successful attack. Stars triple a territory's value.</p><p>You may run only one conquest at a time: while your battle is open you cannot select any territory, and it must finish by win, loss, or time-out. When someone attacks a territory you hold, you receive the same question as a defender — whoever answers correctly first wins. Answering correctly repels the attack and earns a supply; a wrong answer means no second try. Ignoring the defend prompt is letting it go: the battle is then decided when the timer ends (the attacker's correct answer takes the territory; anything else leaves it safe). Any number of players can attack you at once, and defending never blocks your own conquest. The Battles panel lists every attack you are making and every territory of yours under siege. If another player changes your target first, choose a fresh order.</p></div><div id="helpTeam" hidden><p>You are on a team. Territory belongs to the whole team: every tile in your colour is yours to expand from, and you can never attack your own colour — a teammate's tile can only be fortified. A team starts with a single territory — its national capital, marked ♛, founded when its first member joins. Extra teammates add no land: everything else must be captured. The capital counts double, asks the hardest questions when sieged, always lets its team attack from it, and can never be captured — a correct siege still pays the bounty.</p><p>When an enemy attacks team land, every online teammate receives the same question and has one attempt: the first correct answer to reach the server repels the attack. A wrong answer only spends that member's attempt — the team is never locked, the battle stays open for the others, and the solution stays hidden until the battle is over.</p><p>Your score is the team's total: land value, walls and personal bonuses, with stars tripled and the capital doubled. Supply and streaks stay personal. Picking a name from the roster claims it — confirm it, keep this browser, and reloading puts you back in the same seat. Only the game master releases names.</p></div></details>
+  </aside>
+</main>
+<div id="vignette"></div><div id="toast" role="status"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = (s) => document.querySelector(s);
+
+  /* ---------------- state ---------------- */
+  let ws = null;
+  let myId = null;
+  let gridW = 10, gridH = 10;
+  let MASK = [];
+  let OBJECTIVES = new Set();
+  let tiles = [];
+  let players = [];
+  let tileEls = [];
+  let labelEls = [];
+  let glowEls = [];
+  let regions = {};
+  let walls = {};
+  let TIERS = {};
+  let SEA_LINKS = [];
+  let selected = null;
+  let pending = false;
+  let phase = 'lobby';
+  let battles = [];
+  let battleDeadlines = {};
+  let savedForms = {};
+  let currentBattle = null;
+  let currentBattleDefense = false;
+  const TIER_NAMES = {1: 'I', 2: 'II', 3: 'III'};
+  let joined = false;
+  let questionToken = 0;
+  let audioCtx = null;
+  let NAMES = {}, VALUES = {}, capitals = {};
+  let capitalBounty = 5000, capitalSupply = 2;
+  let scoreHistory = [];
+  const playerMeta = new Map();
+  /* team mode */
+  let mode = 'individual';
+  let teams = [];
+  let seats = [];
+  let myTeam = null;
+  let reservedSeat = null;
+  let pendingReclaim = false;
+  const defenseMeta = new Map();
+
+  /* A claimed seat is remembered per browser so a reload or a dropped socket
+     puts the same student back in the same seat. */
+  const CLAIM_KEY = 'annex.claim.';
+  const CLAIM_LAST = 'annex.claim.last';
+  function storedToken(seatId) {
+    try { return localStorage.getItem(CLAIM_KEY + seatId) || ''; } catch (_) { return ''; }
+  }
+  function storeToken(seatId, token) {
+    try {
+      localStorage.setItem(CLAIM_KEY + seatId, token);
+      localStorage.setItem(CLAIM_LAST, seatId);
+    } catch (_) {}
+  }
+  function forgetToken(seatId) {
+    try {
+      localStorage.removeItem(CLAIM_KEY + seatId);
+      if (localStorage.getItem(CLAIM_LAST) === seatId) localStorage.removeItem(CLAIM_LAST);
+    } catch (_) {}
+  }
+  function lastClaimSeat() {
+    try { return localStorage.getItem(CLAIM_LAST) || ''; } catch (_) { return ''; }
+  }
+
+  /* ---------------- websocket ---------------- */
+  function connect() {
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    ws = new WebSocket(`${proto}//${location.host}`);
+    ws.onopen = () => {
+      $('#connDot').classList.add('online');
+      $('#connLabel').textContent = 'Connected';
+      if (!joined) {
+        $('#joinBtn').disabled = !nameInput.value.trim();
+        $('#joinBtn').textContent = 'Join game';
+      }
+    };
+    ws.onclose = () => {
+      joined = false;
+      myId = null;
+      selected = null;
+      pending = false;
+      battles = [];
+      battleDeadlines = {};
+      savedForms = {};
+      currentBattle = null;
+      tiles = [];
+      players = [];
+      scoreHistory = [];
+      playerMeta.clear();
+      paintTiles();
+      renderLeaderboard();
+      renderBattles();
+      stopTimerBar();
+      $('#assessment').hidden = true;
+      $('#overlay').classList.remove('hidden');
+      $('#connLabel').textContent = 'Disconnected';
+      $('#connDot').classList.remove('online');
+      $('#joinBtn').disabled = true;
+      $('#joinBtn').textContent = 'Reconnecting…';
+      setTimeout(connect, 1500);
+    };
+    ws.onerror = () => {};
+    ws.onmessage = (ev) => {
+      let msg;
+      try { msg = JSON.parse(ev.data); } catch { return; }
+      handleMessage(msg);
+    };
+  }
+
+  function send(obj) {
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
+  }
+
+  /* ---------------- audio ---------------- */
+  function ensureAudio() {
+    if (!audioCtx) {
+      try {
+        const C = window.AudioContext || window.webkitAudioContext;
+        if (C) audioCtx = new C();
+      } catch (_) {}
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  }
+  function tone(freq, delay, dur, type = 'sine', gain = 0.06) {
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(gain, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(t); osc.stop(t + dur + 0.02);
+  }
+  const sfx = {
+    correct() { ensureAudio(); tone(880, 0, 0.10); tone(1320, 0.08, 0.16); },
+    wrong()   { ensureAudio(); tone(220, 0, 0.14, 'sawtooth', 0.04); tone(150, 0.10, 0.22, 'sawtooth', 0.04); },
+    capture() { ensureAudio(); tone(880, 0, 0.08, 'triangle'); tone(1175, 0.07, 0.12, 'triangle'); },
+    robbed()  { ensureAudio(); tone(440, 0, 0.18, 'square', 0.05); tone(330, 0.14, 0.18, 'square', 0.05); tone(220, 0.28, 0.26, 'square', 0.05); },
+    alert()   { ensureAudio(); tone(740, 0, 0.09, 'square', 0.05); tone(740, 0.13, 0.09, 'square', 0.05); },
+  };
+
+  /* ---------------- message handling ---------------- */
+  function handleMessage(msg) {
+    switch (msg.type) {
+      case 'hello':
+        gridW = msg.grid.w; gridH = msg.grid.h;
+        MASK = msg.mask || [];
+        regions = msg.regions || {};
+        TIERS = msg.tiers || {};
+        SEA_LINKS = msg.seaLinks || [];
+        setObjectives(msg.objectives);
+        setMode(msg.mode);
+        applyRoster(msg);
+        setGeography(msg);
+        setHistory(msg.history);
+        buildGrid();
+        if (mode === 'team' && !joined) maybeReclaim();
+        break;
+
+      case 'newMap':
+        gridW = msg.grid.w; gridH = msg.grid.h;
+        MASK = msg.mask || [];
+        regions = msg.regions || {};
+        TIERS = msg.tiers || {};
+        SEA_LINKS = msg.seaLinks || [];
+        setObjectives(msg.objectives);
+        battles = [];
+        battleDeadlines = {};
+        savedForms = {};
+        currentBattle = null;
+        currentBattleDefense = false;
+        setGeography(msg);
+        setHistory(msg.history);
+        buildGrid();
+        applyState(msg);
+        resetPanel();
+        toast('🗺 A new map has been drawn.');
+        break;
+
+      case 'welcome':
+        myId = msg.you.id;
+        myTeam = msg.you.team || null;
+        setMode(msg.mode || mode);
+        applyRoster(msg);
+        if (msg.you.seat && msg.you.claimToken) storeToken(msg.you.seat, msg.you.claimToken);
+        pendingReclaim = false;
+        reservedSeat = null;
+        $('#confirmBox').hidden = true;
+        $('#rosterBox').hidden = mode === 'team';
+        gridW = msg.grid.w; gridH = msg.grid.h;
+        MASK = msg.mask || [];
+        regions = msg.regions || {};
+        TIERS = msg.tiers || {};
+        SEA_LINKS = msg.seaLinks || [];
+        setObjectives(msg.objectives);
+        setGeography(msg);
+        setHistory(msg.history);
+        buildGrid();
+        applyState(msg);
+        joined = true;
+        $('#overlay').classList.add('hidden');
+        $('#assessment').hidden = false;
+        resetPanel();
+        break;
+
+      case 'state':
+        applyState(msg);
+        break;
+
+      case 'reserved':
+        reservedSeat = msg.seat;
+        showConfirm(msg);
+        renderRoster();
+        break;
+
+      case 'question':
+        showQuestion(msg);
+        break;
+
+      case 'answerResult':
+        showAnswerResult(msg);
+        break;
+
+      case 'defense':
+        showDefense(msg);
+        break;
+
+      case 'defenseResult':
+        showDefenseResult(msg);
+        break;
+
+      case 'battleOver': {
+        const title = currentBattle === msg.order ? $('#orderTitle').textContent : '';
+        delete savedForms[msg.order];
+        delete battleDeadlines[msg.order];
+        defenseMeta.delete(msg.order);
+        if (currentBattle === msg.order) {
+          resetPanel();
+          $('#orderTitle').textContent = title;
+        }
+        sfx.alert();
+        toast(msg.outcome, true);
+        break;
+      }
+
+      case 'clearQuestion':
+        resetPanel();
+        break;
+
+      case 'paused':
+        phase = msg.paused ? 'paused' : 'running';
+        resetPanel();
+        break;
+
+      case 'notice':
+        toast(msg.message, !!msg.urgent);
+        break;
+
+      case 'error':
+        if (pendingReclaim) {
+          pendingReclaim = false;
+          if (/no longer claimed/i.test(msg.message || '')) {
+            const seatId = lastClaimSeat();
+            if (seatId) forgetToken(seatId);
+          }
+        }
+        if (pending) resetPanel();
+        else if (currentBattleDefense && currentBattle) {
+          /* The battle closed while we were typing (repelled, timed out,
+             or our attempt was already spent). */
+          delete savedForms[currentBattle];
+          defenseMeta.delete(currentBattle);
+          resetPanel();
+          $('#status-line').className = 'bad';
+          $('#status-line').textContent = msg.message || '';
+        } else {
+          const form = $('#question').querySelector('form');
+          if (form) for (const control of form.elements) control.disabled = false;
+        }
+        if (!joined) {
+          joinBtn.textContent = 'Join game';
+          joinBtn.disabled = !nameInput.value.trim();
+          $('#confirmNo').disabled = false;
+          if (mode === 'team') hideConfirm();
+        }
+        toast(msg.message || 'Error');
+        break;
+
+      case 'noQuestions':
+        resetPanel();
+        $('#question').textContent = msg.message ||
+          'The question bank is empty. Ask the host to add questions.';
+        break;
+    }
+  }
+
+  function setObjectives(list) {
+    OBJECTIVES = new Set(Array.isArray(list) ? list : []);
+  }
+
+  function setGeography(msg) {
+    if (msg.names) NAMES = msg.names;
+    if (msg.values) VALUES = msg.values;
+    if (msg.capitals) capitals = msg.capitals;
+    if (msg.capitalBounty) capitalBounty = msg.capitalBounty;
+    if (msg.capitalSupply) capitalSupply = msg.capitalSupply;
+  }
+
+  /* ---------------- modes, teams and the roster ---------------- */
+  function setMode(next) {
+    const wanted = next === 'team' ? 'team' : 'individual';
+    if (wanted === mode) return;
+    mode = wanted;
+    // A mode flip drops every reservation on the server, so drop the stale prompt too.
+    if (mode !== 'team' && !$('#confirmBox').hidden) hideConfirm(false);
+    $('#soloBox').hidden = mode === 'team';
+    $('#rosterBox').hidden = mode !== 'team';
+    $('#helpSolo').hidden = mode === 'team';
+    $('#helpTeam').hidden = mode !== 'team';
+    $('#standingsTitle').textContent = mode === 'team' ? 'Team standings' : 'Standings';
+    $('#joinIntro').textContent = mode === 'team'
+      ? 'Your game master split the class into teams. Pick your name from the roster, confirm it, and fight for your team.'
+      : 'Command an outpost, expand across the frontier, and fortify your holdings. Each order takes a computer science challenge.';
+    renderRoster();
+  }
+
+  function applyRoster(msg) {
+    if (Array.isArray(msg.teams)) teams = msg.teams;
+    if (Array.isArray(msg.seats)) seats = msg.seats;
+    if (mode === 'team' && !joined) renderRoster();
+  }
+
+  function teamName(teamId) {
+    const team = teams.find(t => t.id === teamId);
+    return team ? team.name : 'a rival team';
+  }
+
+  function maybeReclaim() {
+    // Reattach the seat this browser claimed, unless someone else is on it.
+    const seatId = lastClaimSeat();
+    const token = seatId ? storedToken(seatId) : '';
+    if (!token) return;
+    pendingReclaim = true;
+    send({type: 'reclaim', token});
+  }
+
+  function syncRosterChoice() {
+    // While the confirm step is open the seat may be taken or expire.
+    if (!reservedSeat || $('#confirmBox').hidden) return;
+    const seat = seats.find(s => s.id === reservedSeat);
+    if (seat && seat.state !== 'reserved' && seat.state !== 'free') {
+      reservedSeat = null;
+      $('#confirmBox').hidden = true;
+      $('#rosterBox').hidden = false;
+      toast('That name was just taken.');
+    }
+    renderRoster();
+  }
+
+  function renderRoster() {
+    if (mode !== 'team' || joined) return;
+    const box = $('#rosterList');
+    if (!box) return;
+    box.replaceChildren();
+    if (!teams.length) {
+      const empty = document.createElement('p');
+      empty.className = 'roster-hint';
+      empty.textContent = 'The game master has not opened a roster yet.';
+      box.appendChild(empty);
+      return;
+    }
+    for (const team of teams) {
+      const head = document.createElement('div');
+      head.className = 'roster-team';
+      const swatch = document.createElement('span');
+      swatch.className = 'swatch';
+      swatch.style.background = team.color;
+      const name = document.createElement('span');
+      name.textContent = team.name;
+      const count = document.createElement('span');
+      count.className = 'roster-count';
+      const members = seats.filter(s => s.team === team.id);
+      count.textContent = members.filter(s => s.state === 'online').length +
+        '/' + members.length + ' online';
+      head.append(swatch, name, count);
+      box.appendChild(head);
+      const grid = document.createElement('div');
+      grid.className = 'roster-grid';
+      if (!members.length) {
+        const empty = document.createElement('span');
+        empty.className = 'roster-hint';
+        empty.textContent = 'No names yet.';
+        grid.appendChild(empty);
+      }
+      for (const seat of members) grid.appendChild(seatButton(seat, team));
+      box.appendChild(grid);
+    }
+  }
+
+  function seatButton(seat, team) {
+    const state = seat.state || 'free';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'seat' + (seat.id === reservedSeat ? ' mine' : '');
+    button.dataset.seat = seat.id;
+    const label = document.createElement('span');
+    label.textContent = seat.name;
+    const tag = document.createElement('small');
+    tag.textContent = state === 'reserved' ? 'held' : state;
+    button.append(label, tag);
+    button.disabled = state !== 'free';
+    button.title = seat.name + ' · ' + team.name + ' · ' + tag.textContent;
+    if (state === 'free') button.onclick = () => reserveSeat(seat);
+    return button;
+  }
+
+  function reserveSeat(seat) {
+    ensureAudio();
+    send({type: 'reserve', seat: seat.id});
+  }
+
+  function showConfirm(msg) {
+    $('#confirmText').textContent = 'Are you really ' + msg.name + '? You will play for ' +
+      teamName(msg.team) + '.';
+    $('#confirmYes').dataset.seat = msg.seat;
+    $('#confirmNo').dataset.seat = msg.seat;
+    $('#confirmYes').disabled = false;
+    $('#confirmYes').textContent = 'Yes, that’s me';
+    $('#confirmBox').hidden = false;
+    $('#rosterBox').hidden = true;
+  }
+
+  function hideConfirm(backToRoster = true) {
+    reservedSeat = null;
+    $('#confirmBox').hidden = true;
+    $('#confirmYes').disabled = false;
+    $('#confirmYes').textContent = 'Yes, that’s me';
+    if (backToRoster) $('#rosterBox').hidden = false;
+    renderRoster();
+  }
+
+  /* Faction helpers: ids in tiles are player ids in individual mode and team
+     ids in team mode, so ownership lookups go through these. */
+  function factionInfo(fid) {
+    if (fid === null || fid === undefined) return null;
+    return mode === 'team' ? (teams.find(t => t.id === fid) || null)
+                           : (players.find(p => p.id === fid) || null);
+  }
+  function factionName(fid) {
+    const info = factionInfo(fid);
+    return info ? info.name : '';
+  }
+  function myFaction() {
+    return mode === 'team' ? myTeam : myId;
+  }
+
+  const fmt = n => Number(n).toLocaleString('en-GB');
+
+  function tileValue(root) {
+    return VALUES[root] || 1500;
+  }
+
+  function capitalOwnerName(root) {
+    const entry = Object.entries(capitals).find(([, tile]) => tile === root);
+    return entry ? factionName(entry[0]) : '';
+  }
+
+  /* ---------------- board ---------------- */
+  function regionOutline(cells) {
+    // Directed boundary edges with the territory on the left, chained into loops.
+    const inside = new Set(cells);
+    const next = new Map();
+    const add = (a, b) => {
+      const key = a.join(',');
+      if (!next.has(key)) next.set(key, []);
+      next.get(key).push(b);
+    };
+    for (const c of cells) {
+      const x = c % gridW, y = Math.floor(c / gridW);
+      if (y === 0 || !inside.has(c - gridW)) add([x + 1, y], [x, y]);
+      if (x === gridW - 1 || !inside.has(c + 1)) add([x + 1, y + 1], [x + 1, y]);
+      if (y === gridH - 1 || !inside.has(c + gridW)) add([x, y + 1], [x + 1, y + 1]);
+      if (x === 0 || !inside.has(c - 1)) add([x, y], [x, y + 1]);
+    }
+    const loops = [];
+    while (next.size) {
+      const startKey = next.keys().next().value;
+      const [sx, sy] = startKey.split(',').map(Number);
+      const loop = [[sx, sy]];
+      let [cx, cy] = [sx, sy];
+      for (let guard = cells.length * 4; guard > 0; guard--) {
+        const cands = next.get(cx + ',' + cy);
+        if (!cands || !cands.length) break;
+        const [nx, ny] = cands.pop();
+        if (!cands.length) next.delete(cx + ',' + cy);
+        cx = nx; cy = ny;
+        if (cx === sx && cy === sy) break;
+        loop.push([cx, cy]);
+      }
+      if (loop.length >= 3) loops.push(loop);
+    }
+    return loops;
+  }
+
+  function smoothPolygon(points) {
+    // Chaikin corner cutting: rounds the blocky outline into an organic coast.
+    let pts = points;
+    for (let k = 0; k < 2; k++) {
+      const out = [];
+      for (let i = 0; i < pts.length; i++) {
+        const [ax, ay] = pts[i];
+        const [bx, by] = pts[(i + 1) % pts.length];
+        out.push([ax * .75 + bx * .25, ay * .75 + by * .25]);
+        out.push([ax * .25 + bx * .75, ay * .25 + by * .75]);
+      }
+      pts = out;
+    }
+    return pts.filter((p, i) => {
+      const q = pts[(i + 1) % pts.length];
+      return p[0] !== q[0] || p[1] !== q[1];
+    });
+  }
+
+  function regionCentre(cells) {
+    let sx = 0, sy = 0;
+    for (const c of cells) { sx += c % gridW + .5; sy += Math.floor(c / gridW) + .5; }
+    return [sx / cells.length, sy / cells.length];
+  }
+
+  function buildGrid() {
+    const grid = $('#grid');
+    grid.style.setProperty('--cols', gridW);
+    grid.style.setProperty('--rows', gridH);
+    syncMapMetrics();
+    $('#mapSize').textContent = gridW + ' × ' + gridH + ' · ' + Object.keys(regions).length + ' territories';
+    for (const [id, count, axis] of [['colLabels',gridW,'Columns'],['rowLabels',gridH,'Rows']]) {
+      const labels = document.getElementById(id);
+      labels.style['gridTemplate' + axis] = 'repeat(' + count + ',1fr)';
+      labels.replaceChildren();
+      for (let n = 1; n <= count; n++) {
+        const label = document.createElement('span');
+        label.textContent = n;
+        labels.append(label);
+      }
+    }
+    grid.innerHTML = '';
+    tileEls = [];
+    labelEls = [];
+    glowEls = [];
+
+    if (SEA_LINKS.length) {
+      const svgNS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(svgNS, 'svg');
+      svg.setAttribute('class', 'ferry-lines');
+      svg.setAttribute('viewBox', '0 0 ' + gridW + ' ' + gridH);
+      svg.setAttribute('preserveAspectRatio', 'none');
+      svg.setAttribute('aria-hidden', 'true');
+      for (const [a, b] of SEA_LINKS) {
+        const [ax, ay] = regionCentre(regions[a]);
+        const [bx, by] = regionCentre(regions[b]);
+        const mx = (ax + bx) / 2, my = (ay + by) / 2;
+        const dx = bx - ax, dy = by - ay;
+        const len = Math.hypot(dx, dy) || 1;
+        const bow = Math.min(0.9, len * 0.18); // gentle sea-breeze curve
+        const path = document.createElementNS(svgNS, 'path');
+        path.setAttribute('d', 'M ' + ax + ' ' + ay + ' Q ' + (mx - dy / len * bow) + ' ' + (my + dx / len * bow) + ' ' + bx + ' ' + by);
+        svg.append(path);
+      }
+      grid.append(svg);
+    }
+
+    for (const [key, cells] of Object.entries(regions)) {
+      const root = Number(key);
+      const tier = TIERS[root] || 1;
+      const xs = cells.map(c => c % gridW), ys = cells.map(c => Math.floor(c / gridW));
+      const minX = Math.min(...xs), maxX = Math.max(...xs);
+      const minY = Math.min(...ys), maxY = Math.max(...ys);
+      const bw = maxX - minX + 1, bh = maxY - minY + 1;
+      // The wrapper carries position + glow filters; the button inside carries
+      // the clipped organic shape (clip-path would cut away its own glow).
+      const wrap = document.createElement('div');
+      wrap.className = 'tile-wrap';
+      wrap.style.left = (minX / gridW * 100) + '%';
+      wrap.style.top = (minY / gridH * 100) + '%';
+      wrap.style.width = (bw / gridW * 100) + '%';
+      wrap.style.height = (bh / gridH * 100) + '%';
+      const el = document.createElement('button');
+      el.className = 'tile tier' + tier;
+      const poly = regionOutline(cells).map(smoothPolygon).flat();
+      if (poly.length >= 3) {
+        el.style.clipPath = 'polygon(' + poly.map(p =>
+          ((p[0] - minX) / bw * 100).toFixed(2) + '% ' + ((p[1] - minY) / bh * 100).toFixed(2) + '%'
+        ).join(',') + ')';
+      }
+      el.addEventListener('click', () => selectRegion(root));
+      wrap.append(el);
+      grid.append(wrap);
+      tileEls[root] = el;
+      glowEls[root] = wrap;
+
+      const [cx, cy] = regionCentre(cells);
+      const label = document.createElement('span');
+      label.className = 'region-label';
+      label.style.left = (cx / gridW * 100) + '%';
+      label.style.top = (cy / gridH * 100) + '%';
+      const icons = document.createElement('span');
+      icons.className = 'label-icons';
+      const crown = document.createElement('span');
+      crown.className = 'capital-icon';
+      crown.textContent = '♛';
+      crown.hidden = true;
+      icons.append(crown);
+      if (cells.some(cell => OBJECTIVES.has(cell))) {
+        const star = document.createElement('span');
+        star.className = 'star-icon';
+        star.textContent = '★';
+        icons.append(star);
+      }
+      const fort = document.createElement('span');
+      fort.className = 'fort-mark';
+      icons.append(fort);
+      const name = document.createElement('b');
+      name.className = 'label-name';
+      name.textContent = NAMES[root] || '';
+      const tierEl = document.createElement('span');
+      tierEl.className = 'label-tier';
+      tierEl.textContent = TIER_NAMES[tier] || '';
+      const value = document.createElement('span');
+      value.className = 'label-value';
+      label.append(icons, name, value, tierEl);
+      grid.append(label);
+      labelEls[root] = label;
+    }
+    paintTiles();
+  }
+
+  function applyState(msg) {
+    if (msg.sample) mergeSample(msg.sample);
+    if (msg.mode) setMode(msg.mode);
+    applyRoster(msg);
+    if (mode === 'team' && !joined) syncRosterChoice();
+    setGeography(msg);
+    /* Only a plain state tick can change ownership mid-game; welcome/newMap
+       rebuild the board and must not read as a lost territory. */
+    const before = msg.type === 'state' ? tiles : null;
+    tiles = msg.tiles || tiles;
+    players = msg.players || players;
+    walls = msg.walls || walls;
+    phase = typeof msg.phase === 'string' ? msg.phase : (msg.paused ? 'paused' : 'running');
+    if (Array.isArray(msg.battles)) {
+      battles = msg.battles;
+      for (const b of battles) battleDeadlines[b.token] = Date.now() + b.remainingMs;
+    }
+    const me = players.find(p => p.id === myId);
+    $('#supply').textContent = me
+      ? (mode === 'team' && myTeam ? teamName(myTeam) + ' · ' : '') +
+        me.supply + ' supply · ' + (me.orders ? 'conquest in progress' : 'free to attack')
+      : '';
+    if (selected !== null && !questionOpen()) {
+      if (me?.targets.includes(selected)) selectRegion(selected, false);
+      else resetPanel();
+    }
+    if (phase !== 'running' && questionOpen()) resetPanel();
+    const lost = lostRoots(before);
+    paintTiles();
+    renderLeaderboard();
+    renderBattles();
+    if (lost.length) territoryLost(lost);
+  }
+
+  /* ---------------- battle lock ---------------- */
+  /* Locked from ordering while my conquest runs; a defense prompt never locks. */
+  function inBattle() {
+    return battles.some(b => b.attacker === myId) || (currentBattle && !currentBattleDefense) || pending;
+  }
+  /* True while any question (attack or defense) owns the panel. */
+  function questionOpen() {
+    return currentBattle !== null || pending;
+  }
+
+  function paintTiles() {
+    const me = players.find(p => p.id === myId);
+    const allowed = new Set(me?.targets || []);
+    const mineFid = myFaction();
+    tileEls.forEach((el, root) => {
+      const fid = tiles[root] ?? null;
+      const info = factionInfo(fid);
+      const mine = fid !== null && fid === mineFid;
+      const enabled = allowed.has(root) && phase === 'running' && !inBattle();
+      el.style.background = info?.color || '';
+      el.classList.toggle('owned', fid !== null);
+      el.classList.toggle('allowed', enabled);
+      el.disabled = !enabled;
+      const isCapital = fid !== null && capitals[fid] === root;
+      const wrap = glowEls[root];
+      if (wrap) {
+        wrap.classList.toggle('mine', mine);
+        wrap.classList.toggle('allowed', enabled);
+        wrap.classList.toggle('steal', enabled && fid !== null && !mine);
+        wrap.classList.toggle('selected', selected === root);
+        wrap.classList.toggle('capital', isCapital);
+      }
+      const label = labelEls[root];
+      if (label) {
+        label.querySelector('.fort-mark').textContent = walls[root] ? '▰'.repeat(walls[root]) : '';
+        label.querySelector('.capital-icon').hidden = !isCapital;
+        label.querySelector('.label-name').textContent = NAMES[root] || '';
+        label.querySelector('.label-value').textContent = fmt(tileValue(root));
+      }
+      const text = [regionName(root), fmt(tileValue(root)) + ' land points'];
+      if (isCapital) text.push('Capital');
+      if (mode === 'team' && fid !== null) {
+        const members = players.filter(p => p.team === fid).map(p => p.name);
+        text.push((info?.name || 'a rival team') + (members.length ? ' (' + members.join(', ') + ')' : ''));
+      } else {
+        text.push(info?.name || 'Neutral');
+      }
+      if (walls[root]) text.push(walls[root] + (walls[root] === 1 ? ' wall' : ' walls'));
+      if (regions[root].some(cell => OBJECTIVES.has(cell))) text.push('Star objective');
+      el.title = text.join(' · ');
+      el.setAttribute('aria-label', el.title);
+    });
+    syncPromptDock();
+  }
+
+  function regionName(root) {
+    return NAMES[root] || 'Territory ' + (root % gridW + 1) + '-' + (Math.floor(root / gridW) + 1);
+  }
+
+  function flashTile(i) {
+    const wrap = glowEls[i];
+    if (!wrap || !MASK[i]) return;
+    wrap.classList.remove('flash');
+    void wrap.offsetWidth;
+    wrap.classList.add('flash');
+    setTimeout(() => wrap.classList.remove('flash'), 750);
+  }
+
+  /* Territories my faction held in the previous state that another owns now. */
+  function lostRoots(before) {
+    const mine = myFaction();
+    if (!mine || !Array.isArray(before) || before.length !== tiles.length) return [];
+    const owners = new Set(mode === 'team' ? teams.map(t => t.id) : players.map(p => p.id));
+    return Object.keys(regions).map(Number).filter(root =>
+      before[root] === mine && tiles[root] !== mine && owners.has(tiles[root]));
+  }
+
+  /* Full-screen hurt feedback for a successful enemy capture: the screen
+     shakes behind a red vignette, a hit tone plays and the stolen land
+     pulses while its value floats away. */
+  function territoryLost(roots) {
+    sfx.robbed();
+    shake();
+    showVignette(true);
+    for (const root of roots) {
+      hitTerritory(root);
+      floatDamage(root);
+    }
+  }
+
+  function hitTerritory(root) {
+    const wrap = glowEls[root];
+    if (!wrap) return;
+    wrap.classList.remove('hit');
+    void wrap.offsetWidth;
+    wrap.classList.add('hit');
+    setTimeout(() => wrap.classList.remove('hit'), 900);
+  }
+
+  function floatDamage(root) {
+    const cells = regions[root];
+    if (!cells || !cells.length) return;
+    const [cx, cy] = regionCentre(cells);
+    const el = document.createElement('span');
+    el.className = 'dmg-float';
+    el.textContent = '−' + fmt(tileValue(root));
+    el.style.left = (cx / gridW * 100) + '%';
+    el.style.top = (cy / gridH * 100) + '%';
+    $('#grid').append(el);
+    el.addEventListener('animationend', () => el.remove());
+    /* Covers reduced-motion, where the exit animation never fires. */
+    setTimeout(() => el.remove(), 1600);
+  }
+
+  /* ---------------- leaderboard ---------------- */
+  /* Individual mode ranks players; team mode ranks the teams they play for. */
+  function standingsRows() {
+    if (mode === 'team') {
+      return teams.map(t => ({
+        key: t.id, name: t.name, color: t.color, score: t.score || 0,
+        objectives: t.objectives || 0, online: t.online || 0,
+        members: t.members || 0, team: true,
+      }));
+    }
+    return players.map(p => ({
+      key: p.id, name: p.name, color: p.color, score: p.score,
+      objectives: p.objectives || 0, streak: p.streak, team: false,
+    }));
+  }
+
+  function renderLeaderboard() {
+    const lb = $('#leaderboard');
+    const sorted = standingsRows().sort((a, b) =>
+      b.score - a.score || a.name.localeCompare(b.name));
+
+    if (sorted.length) {
+      const empty = lb.querySelector('.empty');
+      if (empty) empty.remove();
+    }
+
+    const present = new Set();
+    for (const item of sorted) {
+      present.add(item.key);
+      let row = lb.querySelector(`[data-pid="${CSS.escape(item.key)}"]`);
+      if (!row) {
+        row = document.createElement('div');
+        row.className = 'player';
+        row.dataset.pid = item.key;
+        row.innerHTML =
+          '<span class="swatch"></span>' +
+          '<span class="pname"></span>' +
+          '<span class="streak"></span>' +
+          '<span class="score"></span>';
+        lb.appendChild(row);
+      }
+      row.querySelector('.swatch').style.background = item.color;
+      row.querySelector('.pname').textContent = item.name;
+      row.querySelector('.streak').textContent = item.team
+        ? (item.members ? '👥' + item.online + '/' + item.members : '')
+        : (item.streak >= 2 ? `🔥${item.streak}` : '');
+
+      const scoreEl = row.querySelector('.score');
+      const prev = Number(scoreEl.dataset.val || 0);
+      const objCount = item.objectives || 0;
+      scoreEl.innerHTML = `${item.score}${objCount ? `<span class="obj">⭐${objCount}</span>` : ''}`;
+      scoreEl.dataset.val = item.score;
+      if (item.score !== prev) {
+        scoreEl.classList.remove('up', 'down');
+        void scoreEl.offsetWidth;
+        scoreEl.classList.add(item.score > prev ? 'up' : 'down');
+        setTimeout(() => scoreEl.classList.remove('up', 'down'), 900);
+      }
+      row.classList.toggle('me', item.key === myFaction());
+    }
+
+    for (const row of [...lb.children]) {
+      if (row.dataset.pid && !present.has(row.dataset.pid)) row.remove();
+    }
+    for (const item of sorted) {
+      const row = lb.querySelector(`[data-pid="${CSS.escape(item.key)}"]`);
+      if (row) lb.appendChild(row);
+    }
+
+    if (!sorted.length && !lb.querySelector('.empty')) {
+      const div = document.createElement('div');
+      div.className = 'empty';
+      div.style.cssText = 'color:var(--muted);font-size:13px';
+      div.textContent = mode === 'team' ? 'No teams yet.' : 'No players yet.';
+      lb.appendChild(div);
+    }
+
+    for (const item of sorted) playerMeta.set(item.key, { name: item.name, color: item.color });
+    renderPodium(sorted);
+    renderTrend();
+  }
+
+  /* ---------------- podium + points trend ---------------- */
+  const SVGNS = 'http://www.w3.org/2000/svg';
+
+  function setHistory(list) {
+    scoreHistory = Array.isArray(list) ? list.slice() : [];
+  }
+
+  /* Samples name their point with a sequence number: an equal sequence means
+     "refreshed numbers for the last point", a greater one is a new point. */
+  function mergeSample(sample) {
+    if (!sample || typeof sample.seq !== 'number' || !sample.scores) return;
+    const last = scoreHistory[scoreHistory.length - 1];
+    if (last && sample.seq === last.seq) scoreHistory[scoreHistory.length - 1] = sample;
+    else if (!last || sample.seq > last.seq) scoreHistory.push(sample);
+  }
+
+  function renderPodium(sorted) {
+    const el = $('#podium');
+    const top = sorted.slice(0, 3);
+    el.replaceChildren();
+    el.classList.toggle('hidden', !top.length);
+    for (const place of [1, 0, 2]) {
+      const p = top[place];
+      if (!p) continue;
+      const pod = document.createElement('div');
+      pod.className = 'pod' + (place === 0 ? ' first' : '') + (p.key === myFaction() ? ' me' : '');
+      pod.style.setProperty('--pc', p.color);
+      const rank = document.createElement('span');
+      rank.className = 'rank';
+      rank.textContent = ['1st', '2nd', '3rd'][place];
+      const who = document.createElement('span');
+      who.className = 'who';
+      who.textContent = p.name;
+      const pts = document.createElement('span');
+      pts.className = 'pts';
+      pts.textContent = fmt(p.score);
+      pod.title = p.name + ' · ' + fmt(p.score) + ' points';
+      pod.append(rank, who, pts);
+      el.append(pod);
+    }
+  }
+
+  function mmss(seconds) {
+    seconds = Math.max(0, Math.round(seconds));
+    return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+  }
+
+  function niceCeil(value) {
+    if (value <= 1000) return 1000;
+    const step = value > 20000 ? 5000 : value > 10000 ? 2500 : 1000;
+    return Math.ceil(value / step) * step;
+  }
+
+  /* One line per player, colored like their territory, drawn from the score
+     samples the server attaches to every state tick. */
+  function renderTrend() {
+    const svg = $('#trendChart');
+    const meta = $('#trendMeta');
+    const width = Math.max(220, Math.round($('#trendBox').clientWidth || 260));
+    const height = 118;
+    svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+    svg.replaceChildren();
+    meta.textContent = '';
+
+    let tEnd = 0, maxScore = 0, tracked = 0;
+    for (const point of scoreHistory) {
+      tEnd = Math.max(tEnd, point.t);
+      for (const value of Object.values(point.scores)) {
+        maxScore = Math.max(maxScore, value);
+        tracked++;
+      }
+    }
+    if (scoreHistory.length < 2) {
+      const hint = document.createElementNS(SVGNS, 'text');
+      hint.setAttribute('x', width / 2);
+      hint.setAttribute('y', height / 2);
+      hint.setAttribute('text-anchor', 'middle');
+      hint.setAttribute('fill', '#84927c');
+      hint.setAttribute('font-size', '11');
+      hint.textContent = tracked ? 'The trend appears after a few battles.' : 'No scores yet.';
+      svg.append(hint);
+      return;
+    }
+    meta.textContent = mmss(tEnd) + ' elapsed';
+
+    const pad = { l: 38, r: 8, t: 10, b: 18 };
+    const plotW = width - pad.l - pad.r;
+    const plotH = height - pad.t - pad.b;
+    const top = niceCeil(maxScore);
+    const x = t => pad.l + (t / Math.max(1, tEnd)) * plotW;
+    const y = v => pad.t + plotH - (v / top) * plotH;
+
+    for (const value of [top, top / 2, 0]) {
+      const gy = y(value);
+      const line = document.createElementNS(SVGNS, 'line');
+      line.setAttribute('x1', pad.l);
+      line.setAttribute('x2', width - pad.r);
+      line.setAttribute('y1', gy.toFixed(1));
+      line.setAttribute('y2', gy.toFixed(1));
+      line.setAttribute('stroke', value === 0 ? '#4a574e' : '#313d36');
+      svg.append(line);
+      const label = document.createElementNS(SVGNS, 'text');
+      label.setAttribute('x', pad.l - 5);
+      label.setAttribute('y', (gy + 3).toFixed(1));
+      label.setAttribute('text-anchor', 'end');
+      label.setAttribute('fill', '#84927c');
+      label.setAttribute('font-size', '9');
+      label.textContent = fmt(value);
+      svg.append(label);
+    }
+    for (const [fraction, anchor] of [[0, 'start'], [0.5, 'middle'], [1, 'end']]) {
+      const label = document.createElementNS(SVGNS, 'text');
+      label.setAttribute('x', (pad.l + fraction * plotW).toFixed(1));
+      label.setAttribute('y', height - 4);
+      label.setAttribute('text-anchor', anchor);
+      label.setAttribute('fill', '#84927c');
+      label.setAttribute('font-size', '9');
+      label.textContent = mmss(fraction * tEnd);
+      svg.append(label);
+    }
+
+    const ids = new Set();
+    for (const point of scoreHistory) for (const id of Object.keys(point.scores)) ids.add(id);
+    const meKey = myFaction();
+    const ordered = [...ids].sort((a, b) => (a === meKey) - (b === meKey));
+    for (const id of ordered) {
+      let d = '';
+      let open = false;
+      let lastPoint = null;
+      for (const point of scoreHistory) {
+        const value = point.scores[id];
+        if (value === undefined) { open = false; continue; }
+        d += (open ? 'L' : 'M') + x(point.t).toFixed(1) + ' ' + y(value).toFixed(1);
+        open = true;
+        lastPoint = point;
+      }
+      if (!d) continue;
+      const info = playerMeta.get(id) || { name: 'Player', color: '#93a58f' };
+      const path = document.createElementNS(SVGNS, 'path');
+      path.setAttribute('d', d);
+      path.setAttribute('fill', 'none');
+      path.setAttribute('stroke', info.color);
+      path.setAttribute('stroke-width', id === meKey ? '2.4' : '1.6');
+      path.setAttribute('stroke-linejoin', 'round');
+      path.setAttribute('stroke-linecap', 'round');
+      path.setAttribute('opacity', id === meKey ? '1' : '.78');
+      const title = document.createElementNS(SVGNS, 'title');
+      title.textContent = info.name;
+      path.append(title);
+      svg.append(path);
+      const dot = document.createElementNS(SVGNS, 'circle');
+      dot.setAttribute('cx', x(lastPoint.t).toFixed(1));
+      dot.setAttribute('cy', y(lastPoint.scores[id]).toFixed(1));
+      dot.setAttribute('r', '2.2');
+      dot.setAttribute('fill', info.color);
+      svg.append(dot);
+    }
+  }
+
+  /* ---------------- timer bar ---------------- */
+  function startTimerBar(limitMs) {
+    const track = $('#timerTrack');
+    const bar = $('#timerBar');
+    const token = ++questionToken;
+    track.classList.add('active');
+    bar.style.animation = 'none';
+    void bar.offsetWidth;
+    bar.style.animation = `timerFill ${limitMs}ms linear forwards`;
+    setTimeout(() => {
+      if (token !== questionToken) return;
+      // nothing extra — animation handles the visual
+    }, limitMs);
+  }
+  function stopTimerBar() {
+    questionToken++;
+    const track = $('#timerTrack');
+    const bar = $('#timerBar');
+    track.classList.remove('active');
+    bar.style.animation = 'none';
+    bar.style.width = '0%';
+  }
+
+  /* ---------------- question UI ---------------- */
+  function idleText() {
+    if (phase === 'running') return 'Select an outlined territory to issue an order.';
+    if (phase === 'paused') return 'Game paused — the game master will resume shortly.';
+    if (phase === 'stopped') return 'The session has ended. Stand by for the game master.';
+    return 'Waiting for the game master to start the session.';
+  }
+
+  function resetPanel() {
+    pending = false;
+    selected = null;
+    currentBattle = null;
+    currentBattleDefense = false;
+    stopTimerBar();
+    $('#orderTitle').textContent = '';
+    $('#question').textContent = idleText();
+    $('#status-line').textContent = '';
+    $('#badges').replaceChildren();
+    paintTiles();
+    renderBattles();
+  }
+
+  function stashForm() {
+    if (!currentBattle) return;
+    const form = $('#question').querySelector('form');
+    if (form) savedForms[currentBattle] = form;
+    currentBattle = null;
+    stopTimerBar();
+  }
+
+  function selectRegion(root, scroll = true) {
+    if (inBattle()) return;
+    stashForm();
+    selected = root;
+    $('#badges').replaceChildren();
+    const mineFid = myFaction();
+    const ownerFid = tiles[root] ?? null;
+    const own = ownerFid !== null && ownerFid === mineFid;
+    const level = walls[root] || 0;
+    const value = tileValue(root);
+    const enemyCapital = !own && ownerFid !== null && capitals[ownerFid] === root;
+    const myCapital = own && capitals[mineFid] === root;
+    const action = own ? 'Fortify' : enemyCapital ? 'Siege' : level ? 'Breach' : 'Capture';
+    $('#orderTitle').textContent = action + ' · ' + regionName(root) + ' · ' + fmt(value) + ' pts';
+    const box = $('#question');
+    const info = document.createElement('p');
+    const defenderLabel = mode === 'team'
+      ? ' ' + factionName(ownerFid) + ' defends: every online teammate gets this question, one try each.'
+      : ' ' + factionName(ownerFid) + ' gets the same question — first correct answer wins.';
+    info.textContent = own
+      ? 'Worth ' + fmt(value) + ' points' + (myCapital ? ' (doubled — this is your team’s capital)' : '') +
+        '. Build wall level ' + (level + 1) + ' for ' + (level + 1) + ' supply.'
+      : enemyCapital
+      ? (mode === 'team' ? 'Rival capital: ' : 'Enemy capital: ') + fmt(value * 2) +
+        ' points to its owner and impossible to capture. ' +
+        'A correct answer pays ' + fmt(capitalBounty) + ' points and ' + capitalSupply + ' supply.'
+      : 'Worth ' + fmt(value) + ' points' + (level
+        ? ' behind ' + level + ' wall layer' + (level > 1 ? 's' : '') + ' — break one to expose it.'
+        : mode === 'team'
+          ? ' — capture it to add it to your team’s score.'
+          : ' — capture it to add it to your score.') +
+        (ownerFid !== null ? defenderLabel : '');
+    const button = document.createElement('button');
+    button.className = 'order-button';
+    button.textContent = 'Begin ' + action.toLowerCase();
+    button.onclick = () => {
+      pending = true;
+      button.disabled = true;
+      paintTiles();
+      send({type:'order', tile:root});
+    };
+    box.replaceChildren(info, button);
+    $('#status-line').textContent = '';
+    paintTiles();
+    if (scroll && matchMedia('(max-width:780px)').matches) $('#assessment').scrollIntoView({block:'center'});
+  }
+
+  function renderQuestionForm(msg, submit) {
+    const form = document.createElement('form');
+    form.className = 'options';
+    const block = (text, className = 'q-text') => {
+      const el = document.createElement('div');
+      el.className = className;
+      el.textContent = text;
+      return el;
+    };
+    const submitButton = label => {
+      const button = document.createElement('button');
+      button.type = 'submit';
+      button.className = 'order-button';
+      button.textContent = label;
+      return button;
+    };
+    const filled = inputs => {
+      const empty = inputs.find(input => !input.value.trim());
+      if (empty) { empty.focus(); return false; }
+      return true;
+    };
+    const textInput = (name, label, placeholder) => {
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.name = name;
+      input.required = true;
+      input.autocomplete = 'off';
+      input.setAttribute('aria-label', label);
+      input.placeholder = placeholder;
+      return input;
+    };
+
+    switch (msg.format) {
+      case 'choice':
+        form.append(block(msg.q));
+        msg.options.forEach((text, i) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'option';
+          button.textContent = text;
+          button.onclick = () => submit(i);
+          form.append(button);
+        });
+        break;
+
+      case 'multi': {
+        form.append(block(msg.q));
+        form.append(block('Select all that apply.'));
+        msg.options.forEach((option, i) => {
+          const label = document.createElement('label');
+          label.className = 'option';
+          const input = document.createElement('input');
+          input.type = 'checkbox';
+          input.value = i;
+          label.append(input, option);
+          form.append(label);
+        });
+        form.append(submitButton('Submit answer'));
+        form.onsubmit = event => {
+          event.preventDefault();
+          const answer = [...form.querySelectorAll(':checked')].map(el => Number(el.value));
+          if (answer.length) submit(answer);
+        };
+        break;
+      }
+
+      case 'text': {
+        form.append(block(msg.q));
+        const input = textInput('response', 'Your answer', 'Type your answer');
+        form.append(input, submitButton('Submit answer'));
+        form.onsubmit = event => {
+          event.preventDefault();
+          const value = input.value.trim();
+          if (value) submit(value);
+        };
+        break;
+      }
+
+      case 'fill': {
+        const box = document.createElement('div');
+        box.className = 'q-text fill-text';
+        for (const part of String(msg.q).split(/(\[\d+\])/)) {
+          const marker = part.match(/^\[(\d+)\]$/);
+          if (marker) {
+            const input = textInput('blank' + marker[1], 'Blank ' + marker[1], '[' + marker[1] + ']');
+            input.className = 'blank-input';
+            box.append(input);
+          } else if (part) {
+            box.append(document.createTextNode(part));
+          }
+        }
+        form.append(box, submitButton('Submit answer'));
+        form.onsubmit = event => {
+          event.preventDefault();
+          const inputs = [...box.querySelectorAll('input')];
+          if (filled(inputs)) submit(inputs.map(input => input.value.trim()));
+        };
+        break;
+      }
+
+      case 'trace': {
+        form.append(block(msg.q, 'code-block'));
+        const spec = msg.table || { columns: [], rows: [] };
+        const table = document.createElement('table');
+        table.className = 'trace-table';
+        const head = table.createTHead().insertRow();
+        for (const column of spec.columns) {
+          const th = document.createElement('th');
+          th.textContent = column;
+          head.append(th);
+        }
+        const body = table.createTBody();
+        const inputs = [];
+        for (const row of spec.rows) {
+          const tr = body.insertRow();
+          row.forEach((cell, index) => {
+            const td = tr.insertCell();
+            if (cell === null || cell === '') {
+              const input = textInput('cell' + inputs.length, (spec.columns[index] || 'Value') + ', row ' + (tr.rowIndex + 1), '?');
+              td.append(input);
+              inputs.push(input);
+            } else {
+              td.textContent = cell;
+            }
+          });
+        }
+        form.append(table, submitButton('Submit answer'));
+        form.onsubmit = event => {
+          event.preventDefault();
+          if (filled(inputs)) submit(inputs.map(input => input.value.trim()));
+        };
+        break;
+      }
+
+      case 'code': {
+        form.append(block(msg.q));
+        const input = textInput('response', 'Your line of code', 'One line of code');
+        input.spellcheck = false;
+        input.className = 'blank-input';
+        input.style.width = '100%';
+        form.append(input, submitButton('Submit answer'));
+        form.onsubmit = event => {
+          event.preventDefault();
+          const value = input.value.trim();
+          if (value) submit(value);
+        };
+        break;
+      }
+
+      case 'order': {
+        form.append(block(msg.q));
+        const picked = [];
+        const list = document.createElement('div');
+        list.className = 'order-picked';
+        const buttons = msg.options.map((text, index) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'option';
+          button.textContent = text;
+          button.onclick = () => {
+            if (picked.includes(index)) return;
+            picked.push(index);
+            button.classList.add('picked');
+            button.disabled = true;
+            render();
+          };
+          form.append(button);
+          return button;
+        });
+        const submitStep = submitButton('Submit order');
+        const undo = document.createElement('button');
+        undo.type = 'button';
+        undo.textContent = 'Undo last pick';
+        const render = () => {
+          list.replaceChildren(...picked.map((index, position) => {
+            const row = document.createElement('div');
+            const badge = document.createElement('b');
+            badge.textContent = (position + 1) + '. ';
+            row.append(badge, msg.options[index]);
+            return row;
+          }));
+          submitStep.disabled = picked.length !== msg.options.length;
+        };
+        undo.onclick = () => {
+          const index = picked.pop();
+          if (index === undefined) return;
+          buttons[index].disabled = false;
+          buttons[index].classList.remove('picked');
+          render();
+        };
+        form.append(list, undo, submitStep);
+        form.onsubmit = event => {
+          event.preventDefault();
+          if (picked.length === msg.options.length) submit(picked);
+        };
+        render();
+        break;
+      }
+
+      default:
+        form.append(block('Unsupported question format: ' + msg.format));
+    }
+
+    if (msg.topic) {
+      const topic = document.createElement('div');
+      topic.className = 'q-topic';
+      topic.textContent = msg.topic;
+      form.prepend(topic);
+    }
+    return form;
+  }
+
+  function showQuestion(msg) {
+    stashForm();
+    pending = false;
+    currentBattle = msg.order;
+    currentBattleDefense = false;
+    selected = msg.tile;
+    const foe = mode === 'team' ? factionName(tiles[msg.tile]) : '';
+    $('#orderTitle').textContent = msg.action + ' · ' + regionName(msg.tile) + ' · ' +
+      fmt(tileValue(msg.tile)) + ' pts' + (foe ? ' · vs ' + foe : '');
+    $('#status-line').textContent = '';
+    let form = savedForms[msg.order];
+    if (form) delete savedForms[msg.order];
+    const submit = answer => {
+      for (const control of form.elements) control.disabled = true;
+      send({type:'answer', order:msg.order, answer});
+    };
+    form = form || renderQuestionForm(msg, submit);
+    $('#question').replaceChildren(form);
+    const remaining = msg.remainingMs ?? msg.timeLimitMs;
+    battleDeadlines[msg.order] = Date.now() + remaining;
+    startTimerBar(remaining);
+    paintTiles();
+    renderBattles();
+  }
+
+  /* Every defense prompt is kept as a form in savedForms so several battles
+     can be answered one after another; only one owns the panel at a time. */
+  function showDefense(msg) {
+    let form;
+    const submit = answer => {
+      for (const control of form.elements) control.disabled = true;
+      send({type:'defend', order:msg.order, answer});
+    };
+    form = renderQuestionForm(msg, submit);
+    savedForms[msg.order] = form;
+    defenseMeta.set(msg.order, msg);
+    const remaining = msg.remainingMs ?? msg.timeLimitMs;
+    battleDeadlines[msg.order] = Date.now() + remaining;
+    if (!questionOpen()) openDefense(msg.order);
+    else {
+      sfx.alert();
+      toast('Another territory is under attack — answer when you are ready.');
+      renderBattles();
+    }
+  }
+
+  function openDefense(token) {
+    const form = savedForms[token];
+    if (!form) return;
+    const meta = defenseMeta.get(token) || {};
+    stashForm();
+    currentBattle = token;
+    currentBattleDefense = true;
+    selected = meta.tile ?? null;
+    const from = meta.attacker || 'a rival';
+    const side = mode === 'team' && meta.attackerTeam ? ' (' + teamName(meta.attackerTeam) + ')' : '';
+    $('#orderTitle').textContent = 'Defend ' + regionName(meta.tile) + ' from ' + from + side + '!';
+    $('#question').replaceChildren(form);
+    $('#status-line').textContent = mode === 'team'
+      ? 'One correct answer from the team repels it — each member gets a single try.'
+      : 'Let it go by ignoring this prompt — the battle is decided when the timer ends.';
+    startTimerBar(Math.max(0, battleDeadlines[token] - Date.now()));
+    paintTiles();
+    renderBattles();
+  }
+
+  /* After a spent attempt, slide the next open defense into the panel. */
+  function showNextDefense() {
+    if (!joined || mode !== 'team') return;
+    const next = battles.find(b => b.defenderTeam === myTeam &&
+      !((b.attempts || {})[myId]) && savedForms[b.token]);
+    if (next) openDefense(next.token);
+  }
+
+  function showAnswerResult(msg) {
+    const title = $('#orderTitle').textContent;
+    delete battleDeadlines[msg.order];
+    resetPanel();
+    $('#orderTitle').textContent = title;
+    $('#question').textContent = msg.outcome;
+    $('#status-line').className = msg.correct ? 'good' : 'bad';
+    $('#status-line').textContent = (msg.correct ? '' : 'Answer: ' + msg.solution + '. ') + msg.explanation;
+    $('#badges').textContent = 'Select a territory for your next order.';
+    if (msg.correct) { sfx.correct(); flashTile(msg.tile); }
+    else sfx.wrong();
+  }
+
+  function showDefenseResult(msg) {
+    const title = $('#orderTitle').textContent;
+    delete battleDeadlines[msg.order];
+    if (msg.final === false) {
+      /* A wrong answer spends only this member's attempt: the battle stays
+         open for the rest of the team and the solution stays hidden. */
+      delete savedForms[msg.order];
+      defenseMeta.delete(msg.order);
+      currentBattle = null;
+      currentBattleDefense = false;
+      selected = null;
+      stopTimerBar();
+      $('#orderTitle').textContent = title || ('Defense · ' + regionName(msg.tile));
+      $('#question').textContent = msg.outcome;
+      $('#status-line').className = 'bad';
+      $('#status-line').textContent = 'A teammate can still repel the attack.';
+      $('#badges').replaceChildren();
+      sfx.wrong();
+      paintTiles();
+      renderBattles();
+      showNextDefense();
+      return;
+    }
+    resetPanel();
+    delete savedForms[msg.order];
+    defenseMeta.delete(msg.order);
+    $('#orderTitle').textContent = title || ('Defense · ' + regionName(msg.tile));
+    $('#question').textContent = msg.outcome;
+    $('#status-line').className = msg.correct ? 'good' : 'bad';
+    const answer = msg.solution ? 'Answer: ' + msg.solution + '. ' : '';
+    $('#status-line').textContent = answer + (msg.explanation || '');
+    if (msg.correct) { sfx.correct(); flashTile(msg.tile); } else sfx.wrong();
+    showNextDefense();
+  }
+
+  /* ---------------- battles panel ---------------- */
+  function isMyDefense(b) {
+    return mode === 'team' ? b.defenderTeam === myTeam : b.defender === myId;
+  }
+
+  function renderBattles() {
+    const mine = battles.filter(b => b.attacker === myId || isMyDefense(b));
+    const card = $('#battlesCard');
+    const list = $('#battlesList');
+    const me = players.find(p => p.id === myId);
+    $('#orderSlots').textContent = me
+      ? (battles.some(b => b.attacker === myId) ? 'your conquest in progress' : 'no conquest active')
+      : '';
+    card.hidden = !mine.length;
+    list.replaceChildren(...mine.map(battleRow));
+  }
+
+  function battleRow(b) {
+    const offense = b.attacker === myId;
+    const row = document.createElement('div');
+    row.className = 'battle' + (currentBattle === b.token ? ' active' : '');
+    row.dataset.token = b.token;
+    const who = document.createElement('div');
+    who.className = 'battle-who';
+    const verb = b.action === 'Siege' ? 'sieging' : b.action === 'Breach' ? 'breaching' : 'attacking';
+    if (offense) {
+      const foe = mode === 'team'
+        ? (b.defenderTeam ? teamName(b.defenderTeam) : 'neutral land')
+        : (b.defender ? (players.find(p => p.id === b.defender)?.name || 'a rival') : 'neutral land');
+      who.textContent = b.action + ' ' + regionName(b.root) + ' · vs ' + foe;
+    } else {
+      const attacker = b.attackerName || players.find(p => p.id === b.attacker)?.name || 'A rival';
+      const side = mode === 'team' && b.attackerTeam ? ' (' + teamName(b.attackerTeam) + ')' : '';
+      who.textContent = attacker + side + ' is ' + verb + ' ' + regionName(b.root);
+    }
+    const clock = document.createElement('span');
+    clock.className = 'battle-clock';
+    row.append(who);
+    if (!offense && mode === 'team') {
+      const answered = Object.keys(b.attempts || {}).length;
+      const total = teams.find(t => t.id === b.defenderTeam)?.online || 0;
+      const progress = document.createElement('span');
+      progress.className = 'battle-teams';
+      progress.textContent = answered + ' of ' + total + ' answered';
+      row.append(progress);
+    }
+    row.append(clock);
+    const spent = mode === 'team' && !offense && !!((b.attempts || {})[myId]);
+    if (currentBattle !== b.token && !spent && (offense || !b.defended)) {
+      const button = document.createElement('button');
+      button.className = 'battle-btn';
+      button.textContent = offense ? 'Answer' : 'Defend';
+      button.onclick = () => restoreBattle(b.token);
+      row.append(button);
+    }
+    return row;
+  }
+
+  function restoreBattle(token) {
+    const b = battles.find(x => x.token === token);
+    if (!b) return;
+    if (isMyDefense(b) && savedForms[token]) {
+      openDefense(token);
+      return;
+    }
+    const form = savedForms[token];
+    if (!form || !b) return;
+    stashForm();
+    currentBattle = token;
+    currentBattleDefense = false;
+    delete savedForms[token];
+    $('#orderTitle').textContent = b.action + ' · ' + regionName(b.root) + ' · ' +
+      fmt(tileValue(b.root)) + ' pts';
+    $('#question').replaceChildren(form);
+    startTimerBar(Math.max(0, battleDeadlines[token] - Date.now()));
+    paintTiles();
+    renderBattles();
+  }
+
+  function tickBattles() {
+    const now = Date.now();
+    for (const row of document.querySelectorAll('.battle')) {
+      const left = battleDeadlines[row.dataset.token] - now;
+      row.querySelector('.battle-clock').textContent = (left > 0 ? Math.ceil(left / 1000) : 0) + 's';
+    }
+  }
+  setInterval(tickBattles, 500);
+
+  /* ---------------- responsive layout ---------------- */
+  const mapField = $('.map-field');
+  const mapInner = $('.map-inner');
+  const assessmentCard = $('#assessment');
+  const battlesCard = $('#battlesCard');
+  const homeAside = assessmentCard.parentElement;
+  const widePrompt = window.matchMedia('(min-width: 1100px)');
+
+  /* Publish the board's shape and current cell size to CSS: --map-ar caps the
+     map by viewport height, --cell scales labels with the tiles. */
+  function syncMapMetrics() {
+    if (!gridW || !gridH) return;
+    mapInner.style.setProperty('--map-ar', (gridW / gridH).toFixed(4));
+    mapInner.style.setProperty('--cell', ($('#grid').clientWidth / gridW).toFixed(2) + 'px');
+  }
+  new ResizeObserver(syncMapMetrics).observe($('#grid'));
+
+  /* The trend is drawn at pixel width so labels stay crisp; redraw on resize. */
+  let trendResize = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(trendResize);
+    trendResize = setTimeout(renderTrend, 150);
+  });
+
+  /* Wide screens lift the command post over the map whenever a question owns
+     it. The board is locked while answering, so the overlay never covers a
+     clickable territory; narrower screens keep the card in the sidebar. */
+  function syncPromptDock() {
+    const docked = assessmentCard.classList.contains('map-overlay');
+    const wanted = widePrompt.matches && questionOpen() && !assessmentCard.hidden;
+    if (wanted === docked) return;
+    assessmentCard.classList.toggle('map-overlay', wanted);
+    if (wanted) mapField.append(assessmentCard);
+    else homeAside.insertBefore(assessmentCard, battlesCard);
+  }
+  widePrompt.addEventListener('change', syncPromptDock);
+
+  /* ---------------- effects ---------------- */
+  let toastTimer = null;
+  function toast(text, urgent) {
+    const el = $('#toast');
+    el.textContent = text;
+    el.classList.toggle('urgent', !!urgent);
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+  }
+
+  function shake() {
+    const el = $('#main');
+    el.classList.remove('shake');
+    void el.offsetWidth;
+    el.classList.add('shake');
+    setTimeout(() => el.classList.remove('shake'), 550);
+  }
+
+  let vignetteTimer = null;
+  function showVignette(heavy) {
+    const v = $('#vignette');
+    v.classList.toggle('heavy', !!heavy);
+    v.classList.add('show');
+    clearTimeout(vignetteTimer);
+    vignetteTimer = setTimeout(() => v.classList.remove('show', 'heavy'), heavy ? 900 : 600);
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  /* ---------------- join flow ---------------- */
+  const nameInput = $('#nameInput');
+  const joinBtn = $('#joinBtn');
+
+  nameInput.addEventListener('input', () => {
+    if (joinBtn.textContent !== 'Join game') return;
+    joinBtn.disabled = nameInput.value.trim().length === 0;
+  });
+  nameInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !joinBtn.disabled) joinBtn.click();
+  });
+  joinBtn.addEventListener('click', () => {
+    const name = nameInput.value.trim();
+    if (!name) return;
+    ensureAudio();
+    send({ type: 'join', name });
+    joinBtn.disabled = true;
+    joinBtn.textContent = 'Joining…';
+  });
+
+  /* Team mode: confirm the picked name, then join (or reattach) that seat. */
+  $('#confirmYes').addEventListener('click', () => {
+    const seatId = $('#confirmYes').dataset.seat;
+    if (!seatId) return;
+    ensureAudio();
+    const token = storedToken(seatId);
+    send(token ? { type: 'join', seat: seatId, token } : { type: 'join', seat: seatId });
+    $('#confirmYes').disabled = true;
+    $('#confirmYes').textContent = 'Joining…';
+    $('#confirmNo').disabled = true;
+  });
+  $('#confirmNo').addEventListener('click', () => {
+    const seatId = $('#confirmNo').dataset.seat;
+    if (seatId) send({ type: 'release', seat: seatId });
+    $('#confirmNo').disabled = false;
+    hideConfirm();
+  });
+
+  /* inject the timer keyframes once */
+  const style = document.createElement('style');
+  style.textContent = `
+    @keyframes timerFill {
+      0%   { width: 100%; background: var(--ok); }
+      68%  { background: var(--ok); }
+      70%  { background: #f59e0b; }
+      85%  { background: var(--bad); }
+      100% { width: 0%; background: var(--bad); }
+    }
+  `;
+  document.head.appendChild(style);
+
+  // Sample a continuous height field and trace elevation lines across the map.
+  const canvas = $('#contours');
+  const ctx = canvas.getContext('2d');
+  function drawContours() {
+    const w = canvas.width = canvas.clientWidth;
+    const h = canvas.height = canvas.clientHeight;
+    const step = 8;
+    const heightAt = (x,y) => Math.sin(x/84 + Math.sin(y/62)) + Math.cos(y/74 - x/131) + .3*Math.sin((x+y)/31);
+    ctx.strokeStyle = 'rgba(150,205,220,.16)';
+    ctx.lineWidth = .8;
+    ctx.beginPath();
+    for (let y=0; y<h; y+=step) for (let x=0; x<w; x+=step) {
+      const corners = [[x,y],[x+step,y],[x+step,y+step],[x,y+step]];
+      const v = corners.map(([a,b]) => heightAt(a,b));
+      for(let level=Math.ceil(Math.min(...v)*5)/5; level<Math.max(...v); level+=.2) {
+        let first = true;
+        for(let i=0;i<4;i++) {
+          const j=(i+1)%4;
+          if ((v[i]<level)===(v[j]<level)) continue;
+          const t=(level-v[i])/(v[j]-v[i]);
+          const a=corners[i][0]+t*(corners[j][0]-corners[i][0]);
+          const b=corners[i][1]+t*(corners[j][1]-corners[i][1]);
+          if(first) ctx.moveTo(a,b); else ctx.lineTo(a,b);
+          first=!first;
+        }
+      }
+    }
+    ctx.stroke();
+  }
+  new ResizeObserver(drawContours).observe(canvas.parentElement);
+  connect();
+})();
+</script>
+</body>
+</html>

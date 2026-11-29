@@ -1,0 +1,862 @@
+[
+  {
+    "type": "choice",
+    "tier": 1,
+    "topic": "Number systems",
+    "q": "How many different values can a single bit represent?",
+    "options": ["1", "2", "4", "8"],
+    "answer": 1,
+    "explanation": "A bit is either 0 or 1, so it holds two different values."
+  },
+  {
+    "type": "text",
+    "tier": 1,
+    "topic": "Number systems",
+    "q": "Convert the 4-bit binary number 1011 to denary.",
+    "answer": "11",
+    "explanation": "1011 = 8 + 0 + 2 + 1 = 11."
+  },
+  {
+    "type": "text",
+    "tier": 1,
+    "topic": "Number systems",
+    "q": "Convert denary 9 to a 4-bit binary number.",
+    "answer": "1001",
+    "explanation": "9 = 8 + 1, so the bits for 8, 4, 2 and 1 are 1, 0, 0 and 1."
+  },
+  {
+    "type": "choice",
+    "tier": 1,
+    "topic": "Number systems",
+    "q": "Which 8-bit binary number is equal to denary 45?",
+    "options": ["00101101", "00110101", "01000101", "00101001"],
+    "answer": 0,
+    "explanation": "45 = 32 + 8 + 4 + 1, which sets the bits to 00101101."
+  },
+  {
+    "type": "multi",
+    "tier": 2,
+    "topic": "Number systems",
+    "q": "Which statements about hexadecimal are true?",
+    "options": [
+      "Each hexadecimal digit represents 4 bits",
+      "Hexadecimal is used to write binary values more compactly",
+      "The digits A to F stand for denary 10 to 15",
+      "One hexadecimal digit can store 16 bits"
+    ],
+    "answer": [0, 1, 2],
+    "explanation": "A hex digit is a nibble (4 bits); A to F cover 10 to 15, so binary values become shorter to read."
+  },
+  {
+    "type": "text",
+    "tier": 2,
+    "topic": "Number systems",
+    "q": "Convert hexadecimal 2F to denary.",
+    "answer": "47",
+    "explanation": "2 x 16 = 32 and F = 15, so 32 + 15 = 47."
+  },
+  {
+    "type": "fill",
+    "tier": 2,
+    "topic": "Number systems",
+    "q": "Write denary 10 in the other two number systems:\ndenary 10 = binary [1]\ndenary 10 = hexadecimal [2]",
+    "answer": [["1010"], ["A", "a"]],
+    "explanation": "10 = 8 + 2, which is 1010, and the nibble 1010 is the hex digit A."
+  },
+  {
+    "type": "order",
+    "tier": 2,
+    "topic": "Number systems",
+    "q": "Order the steps that convert denary 45 to 8-bit binary by repeated division by 2.",
+    "options": [
+      "Divide 45 by 2: quotient 22, remainder 1",
+      "Divide 22 by 2: quotient 11, remainder 0",
+      "Divide 11 by 2: quotient 5, remainder 1",
+      "Divide 5 by 2: quotient 2, remainder 1",
+      "Divide 2 by 2: quotient 1, remainder 0",
+      "Divide 1 by 2: quotient 0, remainder 1, then stop",
+      "Read the remainders from last to first: 00101101"
+    ],
+    "answer": [],
+    "explanation": "Division continues until the quotient is 0; the remainders read upwards give the binary number."
+  },
+  {
+    "type": "text",
+    "tier": 3,
+    "topic": "Number systems",
+    "q": "Convert the 8-bit binary number 11010110 to hexadecimal.",
+    "answer": "D6",
+    "explanation": "1101 = D and 0110 = 6, so the two nibbles give D6."
+  },
+  {
+    "type": "fill",
+    "tier": 3,
+    "topic": "Number systems",
+    "q": "Convert hexadecimal 5C to binary and to denary:\n5C = binary [1]\n5C = denary [2]",
+    "answer": [["01011100"], ["92"]],
+    "explanation": "5 = 0101 and C = 1100, so 5C is 01011100; 5 x 16 + 12 = 92."
+  },
+  {
+    "type": "text",
+    "tier": 3,
+    "topic": "Number systems",
+    "q": "What is the largest denary value that can be stored in one byte?",
+    "answer": "255",
+    "explanation": "Eight bits give 11111111, which is 255."
+  },
+  {
+    "type": "choice",
+    "tier": 1,
+    "topic": "Computer architecture",
+    "q": "Which part of the CPU carries out arithmetic and logical operations?",
+    "options": ["Control unit", "ALU", "Program counter", "Cache"],
+    "answer": 1,
+    "explanation": "The arithmetic logic unit (ALU) performs calculations and comparisons."
+  },
+  {
+    "type": "choice",
+    "tier": 1,
+    "topic": "Computer architecture",
+    "q": "Which register holds the address of the next instruction to be fetched?",
+    "options": ["Memory data register (MDR)", "Program counter (PC)", "Accumulator (ACC)", "Arithmetic logic unit (ALU)"],
+    "answer": 1,
+    "explanation": "The program counter stores the address of the next instruction in memory."
+  },
+  {
+    "type": "choice",
+    "tier": 1,
+    "topic": "Computer architecture",
+    "q": "Which type of memory loses its contents when the power is switched off?",
+    "options": ["ROM", "RAM", "Hard disk", "Solid-state drive"],
+    "answer": 1,
+    "explanation": "RAM is volatile; ROM and secondary storage keep their contents."
+  },
+  {
+    "type": "order",
+    "tier": 2,
+    "topic": "Computer architecture",
+    "q": "Order the stages of the machine instruction cycle.",
+    "options": [
+      "Fetch the instruction from memory using the PC and MAR",
+      "Increase the program counter to point to the next instruction",
+      "Decode the instruction in the control unit",
+      "Execute the instruction, for example in the ALU",
+      "Store the result or update a register, then repeat"
+    ],
+    "answer": [],
+    "explanation": "The cycle repeats fetch, decode and execute for every instruction."
+  },
+  {
+    "type": "fill",
+    "tier": 2,
+    "topic": "Computer architecture",
+    "q": "The [1] holds the address of the memory location that will be read or written, and the [2] holds the data that is read or about to be written.",
+    "answer": [["MAR", "Memory address register", "memory address register"], ["MDR", "Memory data register", "memory data register"]],
+    "explanation": "The MAR carries addresses and the MDR carries the data in both directions."
+  },
+  {
+    "type": "multi",
+    "tier": 2,
+    "topic": "Computer architecture",
+    "q": "Which of these are examples of secondary storage?",
+    "options": ["Solid-state drive", "Cache", "Magnetic hard disk", "CPU registers", "Optical disc"],
+    "answer": [0, 2, 4],
+    "explanation": "Cache and registers are internal memory, not secondary storage."
+  },
+  {
+    "type": "choice",
+    "tier": 2,
+    "topic": "Computer architecture",
+    "q": "Why does cache memory speed up a program?",
+    "options": ["It stores the whole hard disk", "It is close to the CPU and gives faster access than RAM", "It replaces the need for a program counter", "It only stores read-only instructions"],
+    "answer": 1,
+    "explanation": "Frequently used instructions and data stay in fast cache next to the processor."
+  },
+  {
+    "type": "multi",
+    "tier": 3,
+    "topic": "Computer architecture",
+    "q": "Which are features of an operating system?",
+    "options": ["Memory management", "Multitasking", "Managing user accounts and file permissions", "Drawing a chart in a spreadsheet", "Providing a user interface"],
+    "answer": [0, 1, 2, 4],
+    "explanation": "Drawing a chart is application software; the other items are services of the operating system."
+  },
+  {
+    "type": "choice",
+    "tier": 3,
+    "topic": "Computer architecture",
+    "q": "A translator that converts a whole program into machine code before it is run is called...",
+    "options": ["An interpreter", "A compiler", "An assembler", "A linker"],
+    "answer": 1,
+    "explanation": "A compiler produces an executable file, while an interpreter translates and runs code line by line."
+  },
+  {
+    "type": "choice",
+    "tier": 2,
+    "topic": "Computer architecture",
+    "q": "Which register stores the result of an ALU calculation?",
+    "options": ["Program counter (PC)", "Accumulator (ACC)", "Memory address register (MAR)", "Memory data register (MDR)"],
+    "answer": 1,
+    "explanation": "The accumulator holds the result of the last ALU operation."
+  },
+  {
+    "type": "multi",
+    "tier": 2,
+    "topic": "Computer architecture",
+    "q": "Which of these are input devices?",
+    "options": ["Scanner", "Plotter", "Touchscreen", "Speaker", "Microphone"],
+    "answer": [0, 2, 4],
+    "explanation": "A plotter and a speaker only output; scanners, microphones and touchscreens send data into the computer."
+  },
+  {
+    "type": "fill",
+    "tier": 3,
+    "topic": "Computer architecture",
+    "q": "Software is split into [1] software, such as the operating system and utilities, and [2] software, such as word processors and games.",
+    "answer": [["system"], ["application", "applications", "apps"]],
+    "explanation": "System software runs the computer; application software performs a task for the user."
+  },
+  {
+    "type": "text",
+    "tier": 2,
+    "topic": "Computer architecture",
+    "q": "Name the CPU component that coordinates and controls the other parts of the processor.",
+    "answer": "Control unit",
+    "explanation": "The control unit decodes instructions and signals the other components."
+  },
+  {
+    "type": "choice",
+    "tier": 1,
+    "topic": "Networking",
+    "q": "How many bits are in an IPv4 address?",
+    "options": ["16", "32", "64", "128"],
+    "answer": 1,
+    "explanation": "IPv4 uses 32 bits, written as four denary octets such as 192.168.0.10."
+  },
+  {
+    "type": "choice",
+    "tier": 2,
+    "topic": "Networking",
+    "q": "In dotted decimal notation, what is the largest value one octet of an IPv4 address can hold?",
+    "options": ["15", "127", "255", "999"],
+    "answer": 2,
+    "explanation": "An octet is 8 bits, so it holds values from 0 to 255."
+  },
+  {
+    "type": "choice",
+    "tier": 2,
+    "topic": "Networking",
+    "q": "What is the main job of DNS?",
+    "options": ["To encrypt web traffic", "To translate domain names into IP addresses", "To assign MAC addresses to devices", "To split a network into packets"],
+    "answer": 1,
+    "explanation": "The Domain Name System maps a name such as www.example.com to its IP address."
+  },
+  {
+    "type": "text",
+    "tier": 1,
+    "topic": "Networking",
+    "q": "Name the device that forwards packets between different networks.",
+    "answer": "Router",
+    "explanation": "A router chooses the path for packets between networks such as a LAN and the internet."
+  },
+  {
+    "type": "multi",
+    "tier": 2,
+    "topic": "Networking",
+    "q": "Which are advantages of a star topology?",
+    "options": ["Devices are easy to add or remove", "A faulty cable only affects one device", "The whole network fails if the central switch fails", "It uses the least cabling of any topology"],
+    "answer": [0, 1],
+    "explanation": "The central switch is a single point of failure, and a star topology needs more cable than a bus."
+  },
+  {
+    "type": "order",
+    "tier": 3,
+    "topic": "Networking",
+    "q": "Order what happens when a browser opens www.example.com for the first time.",
+    "options": [
+      "The browser asks a DNS server for the IP address of www.example.com",
+      "The DNS server returns the IP address",
+      "The browser sends an HTTP request to that IP address",
+      "The web server sends the page back",
+      "The browser renders the page on screen"
+    ],
+    "answer": [],
+    "explanation": "The name must be resolved to an address before any request can be sent."
+  },
+  {
+    "type": "fill",
+    "tier": 2,
+    "topic": "Networking",
+    "q": "A LAN covers a [1] area such as one building, while a WAN covers a [2] area such as several countries.",
+    "answer": [["small", "local", "limited"], ["large", "wide", "big"]],
+    "explanation": "Local area networks stay on one site; wide area networks span long distances."
+  },
+  {
+    "type": "multi",
+    "tier": 3,
+    "topic": "Networking",
+    "q": "Which statements about MAC addresses are correct?",
+    "options": ["They are 48 bits long", "They are given by the router each time a device connects", "They are usually fixed in the network interface hardware", "They identify a device on a local network"],
+    "answer": [0, 2, 3],
+    "explanation": "A MAC address is a fixed 48-bit hardware address; a router hands out IP addresses, not MAC addresses."
+  },
+  {
+    "type": "choice",
+    "tier": 2,
+    "topic": "Networking",
+    "q": "Which protocol is used to load web pages securely?",
+    "options": ["FTP", "HTTP", "HTTPS", "SMTP"],
+    "answer": 2,
+    "explanation": "HTTPS adds encryption to HTTP so the page cannot be read in transit."
+  },
+  {
+    "type": "text",
+    "tier": 2,
+    "topic": "Networking",
+    "q": "What does the abbreviation DNS stand for?",
+    "answer": "Domain Name System",
+    "explanation": "The Domain Name System translates between domain names and IP addresses."
+  },
+  {
+    "type": "multi",
+    "tier": 1,
+    "topic": "Networking",
+    "q": "Which are examples of network hardware?",
+    "options": ["Switch", "Router", "Compiler", "Network interface card", "Spreadsheet"],
+    "answer": [0, 1, 3],
+    "explanation": "A compiler and a spreadsheet are software, not network hardware."
+  },
+  {
+    "type": "choice",
+    "tier": 2,
+    "topic": "Networking",
+    "q": "A company has offices in three countries that share data. Which type of network connects them?",
+    "options": ["PAN", "LAN", "WAN", "USB"],
+    "answer": 2,
+    "explanation": "A WAN links networks over long distances between locations."
+  },
+  {
+    "type": "choice",
+    "tier": 1,
+    "topic": "Programming",
+    "q": "Both lines store a whole number.\nPython: age = 12\nJava: int age = 12;\nWhich data type is used?",
+    "options": ["Integer", "String", "Boolean", "Real"],
+    "answer": 0,
+    "explanation": "Whole numbers are integers; int is the Java name for the type."
+  },
+  {
+    "type": "choice",
+    "tier": 1,
+    "topic": "Programming",
+    "q": "Both lines display a greeting.\nPython: print(\"Hello\")\nJava: System.out.println(\"Hello\");\nWhat appears on screen?",
+    "options": ["Hello", "print(\"Hello\")", "System.out.println(\"Hello\");", "Nothing"],
+    "answer": 0,
+    "explanation": "Both statements send the text Hello to the console; the quotes and the command itself are not printed."
+  },
+  {
+    "type": "code",
+    "tier": 1,
+    "topic": "Programming",
+    "q": "Write one line, in Python or Java, that displays the text Hello, world!",
+    "answer": ["print(\"Hello, world!\")", "System.out.println(\"Hello, world!\");"],
+    "explanation": "Python uses print; Java uses System.out.println followed by a semicolon."
+  },
+  {
+    "type": "fill",
+    "tier": 2,
+    "topic": "Programming",
+    "q": "Complete both versions so they display adult when age is 18 or more.\nPython:\nif age [1] 18:\n    print('adult')\nJava:\nif (age [2] 18) {\n    System.out.println(\"adult\");\n}",
+    "answer": [[">="], [">="]],
+    "explanation": ">= means greater than or equal to in both Python and Java."
+  },
+  {
+    "type": "trace",
+    "tier": 2,
+    "topic": "Programming",
+    "q": "Trace the loop and complete the output table. The Python and Java versions do the same thing.\nPython:\nfor i in range(1, 4):\n    print(i * 2)\nJava:\nfor (int i = 1; i < 4; i++) {\n    System.out.println(i * 2);\n}",
+    "table": {
+      "columns": ["Output line"],
+      "rows": [[null], [null], [null]]
+    },
+    "answer": [["2"], ["4"], ["6"]],
+    "explanation": "range(1, 4) and i < 4 both run for i = 1, 2 and 3, printing 2, 4 and 6."
+  },
+  {
+    "type": "code",
+    "tier": 3,
+    "topic": "Programming",
+    "q": "Write one line, in Python or Java, that stores 1, 2 and 3 in a list or array called numbers.",
+    "answer": [
+      "numbers = [1, 2, 3]",
+      "int[] numbers = {1, 2, 3};",
+      "int[] numbers = new int[]{1, 2, 3};"
+    ],
+    "explanation": "Python uses a list literal; Java declares an array and fills it with braces, with or without new int[]."
+  },
+  {
+    "type": "multi",
+    "tier": 2,
+    "topic": "Programming",
+    "q": "Both loops repeat the same number of times.\nPython: for i in range(3):\nJava: for (int i = 0; i < 3; i++)\nWhich statements are true?",
+    "options": [
+      "The loop body runs three times",
+      "i takes the values 0, 1 and 2",
+      "The loop body runs four times",
+      "i starts at 1"
+    ],
+    "answer": [0, 1],
+    "explanation": "range(3) and i < 3 both give the values 0, 1 and 2, so the body runs three times."
+  },
+  {
+    "type": "choice",
+    "tier": 2,
+    "topic": "Programming",
+    "q": "Python: len(words) gives 4\nJava: words.length gives 4\nWhat does the value 4 tell you?",
+    "options": ["The number of items in words", "The last item in words", "The first item in words", "The number of letters in the text words"],
+    "answer": 0,
+    "explanation": "len() and .length both report how many elements the list or array holds."
+  },
+  {
+    "type": "order",
+    "tier": 3,
+    "topic": "Programming",
+    "q": "A counted loop runs five times. Order the stages it goes through — Python's range(5) and Java's for (int i = 0; i < 5; i++) both follow this pattern.",
+    "options": [
+      "Set the counter to 0",
+      "Test the counter: is it still below 5?",
+      "Run the statements inside the loop body",
+      "Add 1 to the counter",
+      "Test again; stop when the counter reaches 5"
+    ],
+    "answer": [],
+    "explanation": "The body runs while the test is true, and the counter changes after each pass."
+  },
+  {
+    "type": "text",
+    "tier": 3,
+    "topic": "Programming",
+    "q": "Both lines use integer division.\nPython: 7 // 2\nJava: 7 / 2 (two int values)\nWhat result does each give?",
+    "answer": "3",
+    "explanation": "Integer division drops the decimal part, so both give 3."
+  },
+  {
+    "type": "code",
+    "tier": 2,
+    "topic": "Programming",
+    "q": "Write one line, in Python or Java, that displays the number of characters in the string name.",
+    "answer": ["print(len(name))", "System.out.println(name.length());"],
+    "explanation": "Python uses len(name); Java uses the String method name.length()."
+  },
+  {
+    "type": "code",
+    "tier": 2,
+    "topic": "Programming",
+    "q": "Write one line, in Python or Java, that adds 1 to the variable count.",
+    "answer": ["count = count + 1", "count += 1", "count++", "++count"],
+    "explanation": "Python accepts count = count + 1 or count += 1; Java also accepts count++ and ++count."
+  },
+  {
+    "type": "code",
+    "tier": 3,
+    "topic": "Programming",
+    "q": "Both languages can watch a condition before running code. Write one line, in Python or Java, that displays Done only when finished is true.",
+    "answer": [
+      "if finished: print(\"Done\")",
+      "if (finished) System.out.println(\"Done\");",
+      "if (finished) { System.out.println(\"Done\"); }",
+      "if (finished == true) System.out.println(\"Done\");"
+    ],
+    "explanation": "Python writes the colon before a one-line statement; Java puts the condition in brackets and ends the statement with a semicolon."
+  },
+  {
+    "type": "choice",
+    "tier": 2,
+    "topic": "Programming",
+    "q": "Both lines display the same item.\nPython: print(values[2])\nJava: System.out.println(values[2]);\nWhich item is displayed?",
+    "options": ["The third item", "The second item", "The fourth item", "The first item"],
+    "answer": 0,
+    "explanation": "Indexes start at 0, so index 2 is the third item in both languages."
+  },
+  {
+    "type": "choice",
+    "tier": 1,
+    "topic": "Databases",
+    "q": "Which query returns only the students whose score is above 50?",
+    "options": [
+      "SELECT * FROM students WHERE score > 50;",
+      "SELECT * FROM students HAVING score > 50;",
+      "SELECT * FROM students ORDER BY score > 50;",
+      "SELECT score > 50 FROM students;"
+    ],
+    "answer": 0,
+    "explanation": "WHERE filters individual rows; HAVING filters groups after GROUP BY."
+  },
+  {
+    "type": "choice",
+    "tier": 2,
+    "topic": "Databases",
+    "q": "The students table has 24 rows. What does SELECT COUNT(*) FROM students; return?",
+    "options": ["24", "One row containing 24", "All 24 names", "The highest score"],
+    "answer": 1,
+    "explanation": "COUNT(*) is an aggregate, so the result is a single row holding the count."
+  },
+  {
+    "type": "fill",
+    "tier": 2,
+    "topic": "Databases",
+    "q": "Complete the query so it shows only the name column, sorted into alphabetical order:\nSELECT [1] FROM students ORDER BY [2];",
+    "answer": [["name"], ["name"]],
+    "explanation": "SELECT chooses the column and ORDER BY chooses how to sort the rows."
+  },
+  {
+    "type": "code",
+    "tier": 2,
+    "topic": "Databases",
+    "q": "Write one line of SQL that returns how many students are in the students table.",
+    "answer": [
+      "SELECT COUNT(*) FROM students;",
+      "select count(*) from students;"
+    ],
+    "explanation": "COUNT(*) counts the rows, and the result has a single value."
+  },
+  {
+    "type": "code",
+    "tier": 3,
+    "topic": "Databases",
+    "q": "Write one line of SQL that returns the highest score in the students table.",
+    "answer": [
+      "SELECT MAX(score) FROM students;",
+      "select max(score) from students;"
+    ],
+    "explanation": "MAX() is an aggregate function that returns the largest value in a column."
+  },
+  {
+    "type": "choice",
+    "tier": 3,
+    "topic": "Databases",
+    "q": "Which clause filters the groups produced by GROUP BY?",
+    "options": ["WHERE", "HAVING", "ORDER BY", "JOIN"],
+    "answer": 1,
+    "explanation": "WHERE filters rows before grouping; HAVING filters the groups afterwards."
+  },
+  {
+    "type": "choice",
+    "tier": 2,
+    "topic": "Databases",
+    "q": "SELECT students.name, classes.teacher\nFROM students INNER JOIN classes ON students.class_id = classes.id;\nWhat does the JOIN do?",
+    "options": [
+      "Combines each student row with the class row whose id matches class_id",
+      "Adds a new class_id column to the students table",
+      "Sorts the students by their class",
+      "Counts the students in each class"
+    ],
+    "answer": 0,
+    "explanation": "The ON condition pairs rows from the two tables using the matching key."
+  },
+  {
+    "type": "multi",
+    "tier": 2,
+    "topic": "Databases",
+    "q": "Which of these are SQL aggregate functions?",
+    "options": ["COUNT", "SUM", "WHERE", "AVG", "ORDER BY"],
+    "answer": [0, 1, 3],
+    "explanation": "Aggregates summarise many rows; WHERE and ORDER BY are clauses, not functions."
+  },
+  {
+    "type": "text",
+    "tier": 1,
+    "topic": "Databases",
+    "q": "Which SQL keyword restricts the rows to those that meet a condition?",
+    "answer": "WHERE",
+    "explanation": "WHERE is followed by a condition such as score > 50."
+  },
+  {
+    "type": "fill",
+    "tier": 3,
+    "topic": "Databases",
+    "q": "Complete the join so every student is matched with the teacher of their class:\nSELECT students.name, classes.teacher\nFROM students\n[1] classes [2] students.class_id = classes.id;",
+    "answer": [["INNER JOIN", "JOIN", "inner join", "join"], ["ON", "on"]],
+    "explanation": "JOIN adds the second table and ON states the matching condition."
+  },
+  {
+    "type": "order",
+    "tier": 2,
+    "topic": "Databases",
+    "q": "Order these parts of a SELECT query so they appear in the correct order.",
+    "options": [
+      "SELECT the columns to show",
+      "FROM the table that holds them",
+      "JOIN another table ON a matching key",
+      "WHERE a row condition is true",
+      "GROUP BY the rows with the same value",
+      "HAVING a condition on the groups",
+      "ORDER BY the result"
+    ],
+    "answer": [],
+    "explanation": "SQL clauses have a fixed order: SELECT, FROM, JOIN, WHERE, GROUP BY, HAVING, ORDER BY."
+  },
+  {
+    "type": "choice",
+    "tier": 3,
+    "topic": "Databases",
+    "q": "Which query shows each class with its average score?",
+    "options": [
+      "SELECT class_id, AVG(score) FROM students GROUP BY class_id;",
+      "SELECT AVG(score) FROM students WHERE class_id;",
+      "SELECT class_id, score FROM students ORDER BY score;",
+      "SELECT COUNT(*) FROM students HAVING AVG(score);"
+    ],
+    "answer": 0,
+    "explanation": "GROUP BY class_id makes one group per class, and AVG(score) summarises each group."
+  },
+  {
+    "type": "text",
+    "tier": 2,
+    "topic": "Databases",
+    "q": "Which key uniquely identifies each record in a table?",
+    "answer": "Primary key",
+    "explanation": "A primary key value is unique and never repeated within its table."
+  },
+  {
+    "type": "choice",
+    "tier": 1,
+    "topic": "Data structures",
+    "q": "Which data structure follows last in, first out (LIFO)?",
+    "options": ["Queue", "Stack", "Linked list", "Binary tree"],
+    "answer": 1,
+    "explanation": "A stack pushes and pops from the same end, so the newest item leaves first."
+  },
+  {
+    "type": "choice",
+    "tier": 1,
+    "topic": "Data structures",
+    "q": "Which data structure follows first in, first out (FIFO)?",
+    "options": ["Stack", "Queue", "Binary tree", "Hash table"],
+    "answer": 1,
+    "explanation": "A queue removes items from the front in the order they joined."
+  },
+  {
+    "type": "choice",
+    "tier": 2,
+    "topic": "Data structures",
+    "q": "Which operation adds a new item to a queue?",
+    "options": ["Push", "Pop", "Enqueue", "Dequeue"],
+    "answer": 2,
+    "explanation": "Enqueue adds to the rear and dequeue removes from the front."
+  },
+  {
+    "type": "text",
+    "tier": 1,
+    "topic": "Data structures",
+    "q": "Name the data structure in which each node stores a value and a pointer to the next node.",
+    "answer": "Linked list",
+    "explanation": "A linked list follows pointers from one node to the next instead of using indexes."
+  },
+  {
+    "type": "text",
+    "tier": 2,
+    "topic": "Data structures",
+    "q": "Starting with an empty stack, push A, push B, then pop once. Which item is on top now?",
+    "answer": "A",
+    "explanation": "The pop removes B, leaving A at the top."
+  },
+  {
+    "type": "fill",
+    "tier": 2,
+    "topic": "Data structures",
+    "q": "In a linked list each node stores data and a [1] to the next node, and the first node is known as the [2].",
+    "answer": [["pointer", "reference", "link"], ["head"]],
+    "explanation": "The head is the entry point of a linked list."
+  },
+  {
+    "type": "multi",
+    "tier": 3,
+    "topic": "Data structures",
+    "q": "Which statements about a binary search tree are correct?",
+    "options": [
+      "Each node has at most two children",
+      "An in-order traversal visits the values in ascending order",
+      "Every node must have exactly two children",
+      "The root always holds the largest value"
+    ],
+    "answer": [0, 1],
+    "explanation": "Nodes may have 0, 1 or 2 children, and the smallest value sits in the leftmost node."
+  },
+  {
+    "type": "text",
+    "tier": 3,
+    "topic": "Data structures",
+    "q": "The binary tree has root 8, left node 3 with children 1 and 6, and right node 10 with a right child 14. Write the in-order traversal as numbers separated by spaces.",
+    "answer": "1 3 6 8 10 14",
+    "explanation": "In-order visits the left subtree, then the node, then the right subtree."
+  },
+  {
+    "type": "choice",
+    "tier": 3,
+    "topic": "Data structures",
+    "q": "Which traversal visits the root first, then the left subtree, then the right subtree?",
+    "options": ["In-order", "Pre-order", "Post-order", "Level-order"],
+    "answer": 1,
+    "explanation": "Pre-order is node, left, right; in-order is left, node, right; post-order is left, right, node."
+  },
+  {
+    "type": "order",
+    "tier": 2,
+    "topic": "Data structures",
+    "q": "Order the steps that push an item onto a stack that is not full.",
+    "options": [
+      "Check that the stack is not full",
+      "Add 1 to the pointer that marks the top",
+      "Copy the new item into the position of the top",
+      "The push is complete; the item will be the first one removed"
+    ],
+    "answer": [],
+    "explanation": "The top pointer moves up before the item is stored, so pop returns it first."
+  },
+  {
+    "type": "trace",
+    "tier": 2,
+    "topic": "Data structures",
+    "q": "Trace the stack and complete the table. The top of the stack is on the right.",
+    "table": {
+      "columns": ["Operation", "Stack after the operation"],
+      "rows": [
+        ["push 4", "4"],
+        ["push 7", null],
+        ["pop", null],
+        ["push 2", null]
+      ]
+    },
+    "answer": [["4 7", "4,7", "4, 7"], ["4"], ["4 2", "4,2", "4, 2"]],
+    "explanation": "Pushing adds to the right; popping removes the most recent item, 7."
+  },
+  {
+    "type": "choice",
+    "tier": 1,
+    "topic": "Search and sort",
+    "q": "Which search checks each item from the start until the target is found?",
+    "options": ["Binary search", "Linear search", "Bubble sort", "Selection sort"],
+    "answer": 1,
+    "explanation": "A linear search works through the list one item at a time."
+  },
+  {
+    "type": "choice",
+    "tier": 2,
+    "topic": "Search and sort",
+    "q": "What must be true before a binary search can be used?",
+    "options": ["The list must be sorted", "The list must contain numbers", "The list must have an even number of items", "The list must be stored in a stack"],
+    "answer": 0,
+    "explanation": "Each comparison discards half the list, which only works if the order is known."
+  },
+  {
+    "type": "choice",
+    "tier": 2,
+    "topic": "Search and sort",
+    "q": "Which algorithm repeatedly halves the part of the list that is still being searched?",
+    "options": ["Linear search", "Binary search", "Bubble sort", "Selection sort"],
+    "answer": 1,
+    "explanation": "Binary search compares the middle item and keeps the half that can contain the target."
+  },
+  {
+    "type": "trace",
+    "tier": 3,
+    "topic": "Search and sort",
+    "q": "One pass of a bubble sort compares neighbouring items from left to right. Trace the list [5, 3, 8, 1] and complete the table.",
+    "table": {
+      "columns": ["Comparison", "List after the comparison"],
+      "rows": [
+        ["5 and 3", null],
+        ["5 and 8", null],
+        ["8 and 1", null]
+      ]
+    },
+    "answer": [
+      ["3 5 8 1", "3, 5, 8, 1", "3,5,8,1"],
+      ["3 5 8 1", "3, 5, 8, 1", "3,5,8,1"],
+      ["3 5 1 8", "3, 5, 1, 8", "3,5,1,8"]
+    ],
+    "explanation": "5 and 3 swap, 5 and 8 stay, then 8 and 1 swap, so the largest value reaches the end."
+  },
+  {
+    "type": "trace",
+    "tier": 2,
+    "topic": "Search and sort",
+    "q": "A linear search looks for 9 in the list [7, 2, 9, 4]. Complete the table.",
+    "table": {
+      "columns": ["Comparison", "Value compared", "Found?"],
+      "rows": [
+        [1, null, "no"],
+        [2, null, "no"],
+        [3, null, "yes"]
+      ]
+    },
+    "answer": [["7"], ["2"], ["9"]],
+    "explanation": "The search compares 7, then 2, then 9 and stops when the target is found."
+  },
+  {
+    "type": "order",
+    "tier": 2,
+    "topic": "Search and sort",
+    "q": "Order the steps of one pass of a bubble sort.",
+    "options": [
+      "Compare the first two neighbouring items",
+      "Swap them if the left item is larger",
+      "Move one place right and compare the next pair",
+      "Repeat until the end of the list: the largest item is now last",
+      "Repeat whole passes until a pass makes no swaps"
+    ],
+    "answer": [],
+    "explanation": "Each pass carries the largest remaining item to its final position."
+  },
+  {
+    "type": "choice",
+    "tier": 3,
+    "topic": "Search and sort",
+    "q": "Why does selection sort normally make fewer swaps than bubble sort?",
+    "options": [
+      "It finds the smallest remaining item and swaps it once per pass",
+      "It never compares neighbouring items",
+      "It swaps every pair it compares",
+      "It only works on sorted lists"
+    ],
+    "answer": 0,
+    "explanation": "Selection sort scans for the minimum and performs at most one swap per pass."
+  },
+  {
+    "type": "choice",
+    "tier": 2,
+    "topic": "Search and sort",
+    "q": "What happens in each pass of a selection sort?",
+    "options": [
+      "The smallest item left in the unsorted part is swapped into place",
+      "Neighbouring items are swapped until the largest reaches the end",
+      "The list is split in half and each half is searched",
+      "The middle item is moved to the front"
+    ],
+    "answer": 0,
+    "explanation": "Selection sort grows a sorted section by taking the minimum of the rest."
+  },
+  {
+    "type": "multi",
+    "tier": 3,
+    "topic": "Search and sort",
+    "q": "Which statements about binary search are correct?",
+    "options": [
+      "It halves the search space with each comparison",
+      "It needs the list to be sorted first",
+      "It is usually faster than a linear search on a large list",
+      "It checks every item in the list"
+    ],
+    "answer": [0, 1, 2],
+    "explanation": "Binary search discards half the remaining items each time instead of checking all of them."
+  },
+  {
+    "type": "choice",
+    "tier": 3,
+    "topic": "Search and sort",
+    "q": "After one pass of a bubble sort on [4, 1, 3, 2], what is the list?",
+    "options": ["1, 3, 2, 4", "1, 3, 4, 2", "4, 1, 3, 2", "1, 4, 2, 3"],
+    "answer": 0,
+    "explanation": "4 swaps with 1, then with 3, then with 2, leaving 4 at the end."
+  }
+]
