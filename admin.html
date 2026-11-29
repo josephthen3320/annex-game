@@ -12,61 +12,164 @@
 <meta name="theme-color" content="#101714" />
 <style>
   :root {
-    --bg:#101714; --panel:#19211d; --panel-2:#29342d; --line:#3b473e;
-    --text:#eff2de; --muted:#b0bbaa; --accent:#d2fa69; --ok:#22c55e;
-    --bad:#ef4444; --gold:#ffd373;
+    color-scheme: dark;
+    --bg: #101714;
+    --panel: #19211d;
+    --panel-2: #29342d;
+    --panel-3: #2f3c34;
+    --line: #3b473e;
+    --text: #eff2de;
+    --muted: #b0bbaa;
+    --ok: #22c55e;
+    --bad: #ef4444;
+    --accent: #d2fa69;
+    --accent-ink: #172117;
+    --gold: #ffd373;
+    --map-bg: #0d1412;
+    --overlay: rgba(25,33,29,.97);
+    --overlay-line: #4c5a50;
+    --neutral: #5f7357;
+    --code-bg: #0f1712;
+    --code-ink: #d9e7c4;
+    --chart-bg: rgba(0,0,0,.18);
+    --chart-line: #313d36;
+    --chart-axis: #4a574e;
+    --toast-bg: #0f172a;
+    --toast-ink: #f2f4ec;
+    --toast-urgent: #2a0f0f;
+    --raise: rgba(255,255,255,.04);
+    --raise-2: rgba(255,255,255,.06);
+    --ferry: rgba(190,225,240,.5);
+  }
+  /* Six palettes shared with the player client: three dark (forest, ocean,
+     ember) and three light (parchment, daylight, mint). Forest is the
+     default in :root. */
+  html[data-theme="ocean"] {
+    color-scheme: dark;
+    --bg: #0a111e; --panel: #111c2d; --panel-2: #1b2a41; --panel-3: #22344e;
+    --line: #2e4058; --text: #e6eef8; --muted: #9fb2c8;
+    --ok: #34d399; --bad: #f87171;
+    --accent: #7dd3fc; --accent-ink: #061a24; --gold: #fcd34d;
+    --map-bg: #071019; --overlay: rgba(17,28,45,.97); --overlay-line: #3b5170;
+    --neutral: #40566b; --code-bg: #0b1522; --code-ink: #cfe3f5;
+    --chart-bg: rgba(0,0,0,.2); --chart-line: #263750; --chart-axis: #3a4f6a;
+    --toast-bg: #08111f; --toast-urgent: #2a0f14; --ferry: rgba(200,215,235,.45);
+  }
+  html[data-theme="ember"] {
+    color-scheme: dark;
+    --bg: #17110e; --panel: #211916; --panel-2: #2f2420; --panel-3: #3a2c26;
+    --line: #4a382f; --text: #f6e9dd; --muted: #c7b1a1;
+    --ok: #4ade80; --bad: #f87171;
+    --accent: #ffb070; --accent-ink: #291306; --gold: #ffd373;
+    --map-bg: #120d0b; --overlay: rgba(33,25,22,.97); --overlay-line: #5d463a;
+    --neutral: #6b5245; --code-bg: #150f0d; --code-ink: #f0dccb;
+    --chart-bg: rgba(0,0,0,.22); --chart-line: #3d2f27; --chart-axis: #5a463a;
+    --toast-bg: #1d120c; --toast-urgent: #321111; --ferry: rgba(235,205,190,.4);
+  }
+  html[data-theme="parchment"] {
+    color-scheme: light;
+    --bg: #f2ecdc; --panel: #fbf7ec; --panel-2: #e9e0cc; --panel-3: #e2d8c2;
+    --line: #d3c7ae; --text: #2d2a22; --muted: #6d6653;
+    --ok: #15803d; --bad: #dc2626;
+    --accent: #4d7c0f; --accent-ink: #f7ffe9; --gold: #a16207;
+    --map-bg: #e4dbc6; --overlay: rgba(251,247,236,.97); --overlay-line: #c8bca2;
+    --neutral: #96907a; --code-bg: #ece4d2; --code-ink: #3b3527;
+    --chart-bg: rgba(0,0,0,.05); --chart-line: #d9d1bd; --chart-axis: #b4a98e;
+    --toast-bg: #2d2a22; --toast-urgent: #4a1616; --ferry: rgba(70,100,120,.4);
+    --raise: rgba(0,0,0,.035); --raise-2: rgba(0,0,0,.06);
+  }
+  html[data-theme="daylight"] {
+    color-scheme: light;
+    --bg: #edf2f8; --panel: #ffffff; --panel-2: #e3eaf3; --panel-3: #d8e1ec;
+    --line: #c7d2e0; --text: #1a2430; --muted: #59697b;
+    --ok: #15803d; --bad: #dc2626;
+    --accent: #0b6bcb; --accent-ink: #f4f9ff; --gold: #a16207;
+    --map-bg: #dee6ef; --overlay: rgba(255,255,255,.97); --overlay-line: #b7c4d4;
+    --neutral: #8d9aa9; --code-bg: #edf2f8; --code-ink: #24303d;
+    --chart-bg: rgba(0,0,0,.04); --chart-line: #d4dde8; --chart-axis: #a9b6c6;
+    --toast-bg: #1a2430; --toast-urgent: #451414; --ferry: rgba(70,100,120,.4);
+    --raise: rgba(0,0,0,.035); --raise-2: rgba(0,0,0,.06);
+  }
+  html[data-theme="mint"] {
+    color-scheme: light;
+    --bg: #e9f4ed; --panel: #ffffff; --panel-2: #ddefe4; --panel-3: #d2e7db;
+    --line: #c0d8ca; --text: #15231b; --muted: #4d6858;
+    --ok: #15803d; --bad: #dc2626;
+    --accent: #0f766e; --accent-ink: #f0fffa; --gold: #a16207;
+    --map-bg: #dae8df; --overlay: rgba(255,255,255,.97); --overlay-line: #b2cdbe;
+    --neutral: #86a291; --code-bg: #ebf5ef; --code-ink: #21352a;
+    --chart-bg: rgba(0,0,0,.04); --chart-line: #cfe0d5; --chart-axis: #a4bdab;
+    --toast-bg: #15231b; --toast-urgent: #451414; --ferry: rgba(70,100,120,.4);
+    --raise: rgba(0,0,0,.035); --raise-2: rgba(0,0,0,.06);
+  }
+  .theme-pick {
+    flex: 0 0 auto;
+    height: 22px; padding: 0 4px;
+    background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--line); border-radius: 6px;
+    font: 11px Consolas, monospace; cursor: pointer; width: auto;
   }
   * { box-sizing: border-box; }
   body {
     margin: 0; min-height: 100vh;
-    font-family: Barlow, "Segoe UI", sans-serif;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     background: var(--bg); color: var(--text); font-size: 14px;
   }
+  /* One-row chrome shared with the player client: wordmark, section tabs and
+     controls on a single 34px bar. Nothing here takes a second row. */
   header {
-    display: flex; align-items: center; gap: 12px;
-    padding: 14px clamp(16px, 4vw, 68px);
+    display: flex; align-items: center; gap: 8px;
+    height: 34px; padding: 0 12px;
     border-bottom: 1px solid var(--line);
-    background: #131b16; position: sticky; top: 0; z-index: 10;
+    background: var(--panel); position: sticky; top: 0; z-index: 10;
+    /* Narrow windows scroll the chrome sideways instead of wrapping it. */
+    overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
   }
-  header h1 { font-size: 24px; margin: 0; letter-spacing: -1.3px; display: flex; align-items: center; }
+  header::-webkit-scrollbar { display: none; }
+  header button, header .badge, header .join-link {
+    flex: 0 0 auto; white-space: nowrap;
+  }
+  header h1 {
+    font-size: 15px; font-weight: 700; letter-spacing: -.2px;
+    margin: 0 4px 0 0; display: flex; align-items: center; gap: 7px;
+    white-space: nowrap; flex: 0 0 auto;
+  }
   .mark {
     display: inline-grid; place-items: center;
-    background: var(--accent); color: #172117;
-    width: 32px; height: 32px; border-radius: 7px;
-    margin-right: 9px; font-size: 30px;
+    background: var(--accent); color: var(--accent-ink);
+    width: 18px; height: 18px; border-radius: 4px;
+    margin-right: 0; font-size: 12px; font-weight: 400;
   }
   .suffix { color: var(--accent); font-weight: 400; }
-  header .sub {
-    border-left: 1px solid var(--line); padding-left: 14px;
-    font-size: 14px; color: var(--muted);
-  }
-  header .meta { color: var(--muted); font-size: 12px; font-family: Consolas, monospace; }
   header .spacer { margin-left: auto; }
-  header button { padding: 6px 14px; }
+  header button { padding: 4px 10px; font-size: 12px; border-radius: 7px; }
+  .tabs {
+    display: flex; gap: 2px; margin: 0; padding-left: 6px;
+    border: 0; border-left: 1px solid var(--line);
+    flex: 0 0 auto;
+  }
+  .tab {
+    padding: 4px 10px; border-radius: 6px; border: 1px solid transparent;
+    background: transparent; color: var(--muted); cursor: pointer;
+    font-size: 12px; white-space: nowrap;
+  }
+  .tab:hover { color: var(--text); background: var(--raise); }
+  .tab.active { background: var(--panel-2); border-color: var(--line); color: var(--accent); }
   header .join-link {
     display: inline-flex; align-items: center; gap: 6px;
-    padding: 5px 10px; border-radius: 8px;
-    background: var(--panel-2); border: 1px solid rgba(210, 250, 105, .45);
+    padding: 3px 8px; border-radius: 7px;
+    background: var(--panel-2);
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
     color: var(--accent); cursor: pointer;
   }
   header .join-link code {
     font-family: Consolas, "Cascadia Code", monospace;
-    font-size: 14px; font-weight: 700; color: inherit;
+    font-size: 12px; font-weight: 700; color: inherit;
   }
-  header .join-link:hover { border-color: var(--accent); background: #32402f; }
+  header .join-link:hover { border-color: var(--accent); background: var(--panel-3); }
   header .join-link[hidden] { display: none; }
   header .join-link.copied { border-color: var(--ok); color: var(--ok); }
   header .join-link.copied::after { content: '✓'; font-weight: 700; }
-  .tabs {
-    display: flex; gap: 4px; padding: 10px clamp(16px, 4vw, 68px);
-    border-bottom: 1px solid var(--line);
-  }
-  .tab {
-    padding: 7px 16px; border-radius: 8px; border: 1px solid transparent;
-    background: transparent; color: var(--muted); cursor: pointer; font-size: 13px;
-  }
-  .tab:hover { color: var(--text); }
-  .tab.active { background: var(--panel); border-color: var(--line); color: var(--accent); }
   main { padding: 20px; max-width: 1200px; margin: 0 auto; }
   .panel { display: none; }
   .panel.active { display: block; }
@@ -89,11 +192,15 @@
     background: var(--panel-2); color: var(--text); cursor: pointer; font-size: 13px;
     font-family: inherit;
   }
-  button:hover { background: #32402f; }
-  button.primary { background: var(--accent); color: #172117; border-color: var(--accent); font-weight: 700; }
-  button.primary:hover { background: #c3ef5b; }
-  button.danger { background: #7f1d1d; color: #fecaca; border-color: #7f1d1d; }
-  button.danger:hover { background: #991b1b; }
+  button:hover { background: var(--panel-3); }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+  button.primary:hover { background: color-mix(in srgb, var(--accent) 86%, var(--text)); }
+  button.danger {
+    background: color-mix(in srgb, var(--bad) 22%, var(--panel));
+    color: color-mix(in srgb, var(--bad) 55%, var(--text));
+    border-color: color-mix(in srgb, var(--bad) 55%, transparent);
+  }
+  button.danger:hover { background: color-mix(in srgb, var(--bad) 32%, var(--panel)); }
   button:disabled { opacity: .5; cursor: not-allowed; }
 
   input, textarea, select {
@@ -120,22 +227,25 @@
 
   .gm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
   #specBoard {
-    display: block; width: 100%; aspect-ratio: 4 / 3; max-height: 60vh;
-    background: #12333f; border: 1px solid var(--line); border-radius: 10px;
+    display: block; width: 100%; height: 100%;
+    background: var(--map-bg);
+    user-select: none; -webkit-user-select: none;
   }
-  #specBoard .water { fill: #12333f; }
   #specBoard .terr { stroke-width: .05; stroke-linejoin: round; transition: fill .3s; }
   #specBoard .terr.contested { stroke: var(--gold); stroke-width: .12; animation: specPulse 1.1s ease-in-out infinite; }
   @keyframes specPulse { 50% { opacity: .5; } }
-  #specBoard .ferry { stroke: rgba(190, 225, 240, .5); stroke-width: .03; stroke-dasharray: .12 .1; fill: none; }
+  #specBoard .ferry { stroke: var(--ferry); stroke-width: .03; stroke-dasharray: .12 .1; fill: none; }
   #specBoard .attack { stroke-width: .07; stroke-dasharray: .14 .1; opacity: .9; }
   #specBoard text { font-family: inherit; pointer-events: none; }
-  #specBoard .tname { fill: #eff2de; font-size: .26px; font-weight: 700; }
-  #specBoard .tmeta { fill: #b0bbaa; font-size: .2px; }
+  /* Ownership reads through colour alone: the label carries the name and
+     walls, while the capital crown sits above it. */
+  #specBoard .tname { fill: var(--text); font-size: .26px; font-weight: 700; }
+  #specBoard .tcrown { fill: var(--gold); font-size: .3px; }
   #specBoard .objective { fill: var(--gold); font-size: .32px; }
   #specBoard .battle-mark { font-size: .5px; }
   .spec-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; font-size: 12px; color: var(--muted); }
   .spec-legend .chip { display: flex; align-items: center; gap: 6px; }
+  .spec-legend .chip b { color: var(--text); font-variant-numeric: tabular-nums; font-weight: 650; }
   .net-ping { font-variant-numeric: tabular-nums; }
   .net-ping.good { color: var(--ok); }
   .net-ping.warn { color: var(--gold); }
@@ -149,7 +259,8 @@
 
   #loginView {
     position: fixed; inset: 0; z-index: 100;
-    background: rgba(11, 17, 20, .94); backdrop-filter: blur(6px);
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
+    backdrop-filter: blur(6px);
     display: flex; align-items: center; justify-content: center;
   }
   #loginView.hidden { display: none; }
@@ -158,16 +269,18 @@
     border-radius: 16px; padding: 28px; width: min(380px, 90vw); text-align: center;
   }
   .login-box .brand {
-    display: flex; align-items: center; justify-content: center;
-    font-size: 24px; font-weight: 700; letter-spacing: -1.3px;
-    margin-bottom: 16px;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    font-size: 20px; font-weight: 700; letter-spacing: -.8px;
+    margin-bottom: 14px;
   }
+  .login-box .brand .mark { width: 24px; height: 24px; font-size: 16px; border-radius: 6px; }
   .login-box h2 { margin: 0 0 6px; font-size: 14px; color: var(--muted); font-weight: 600; letter-spacing: .2px; }
   .login-box p { color: var(--muted); font-size: 12px; line-height: 1.5; margin: 0 0 18px; }
   .login-box input { margin-bottom: 10px; }
   .login-box button { width: 100%; padding: 10px; }
 
   #connDot {
+    flex: 0 0 8px;
     width: 8px; height: 8px; border-radius: 50%;
     background: var(--bad); box-shadow: none; color: var(--bad);
     transition: background .2s;
@@ -203,7 +316,7 @@
     color: var(--muted); cursor: pointer; font-size: 12px;
     transition: background .12s, color .12s, border-color .12s;
   }
-  .filter-chip.active { background: var(--panel-2); color: var(--text); border-color: #57624d; }
+  .filter-chip.active { background: var(--panel-2); color: var(--text); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
   .filter-chip:hover { border-color: var(--accent); }
   .log-toolbar .spacer { flex: 1; }
   .log-toolbar label { color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 4px; }
@@ -216,7 +329,7 @@
     font-size: 13px; line-height: 1.4;
   }
   .log-body::-webkit-scrollbar { width: 8px; }
-  .log-body::-webkit-scrollbar-thumb { background: #3b473e; border-radius: 4px; }
+  .log-body::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
 
   .log-recent { max-height: 280px; }
 
@@ -241,14 +354,14 @@
   .log-entry.kind-steal     { background: rgba(239,68,68,.08); border-left-color: #ef4444; }
   .log-entry.kind-objective { background: rgba(251,191,36,.10); border-left-color: #fbbf24; }
   .log-entry.kind-streak    { background: rgba(251,146,60,.08); border-left-color: #fb923c; }
-  .log-entry.kind-admin     { background: rgba(210,250,105,.08); border-left-color: #d2fa69; }
+  .log-entry.kind-admin     { background: color-mix(in srgb, var(--accent) 8%, transparent); border-left-color: var(--accent); }
   .log-entry.kind-system    { background: rgba(168,85,247,.08); border-left-color: #a855f7; }
   .log-entry.kind-combat    { background: transparent; border-left-color: transparent; }
   .log-entry.kind-capture   { background: transparent; border-left-color: transparent; }
   .log-entry.kind-info      { background: transparent; border-left-color: transparent; }
 
   .log-empty { color: var(--muted); font-size: 13px; padding: 12px; text-align: center; }
-  .tabs,.exports {flex-wrap:wrap}
+  .exports {flex-wrap:wrap}
   .bank-layout {display:grid;grid-template-columns:minmax(240px,1fr) minmax(0,1.55fr);gap:16px;align-items:start}
   .bar,.fields,.exports,.option-row {display:flex;align-items:center;gap:10px}.bar {justify-content:space-between;margin-bottom:12px}.bar h2{margin:0}
   .question-list {max-height:62vh;overflow:auto;margin-top:12px}.question-list button {display:block;text-align:left;width:100%;margin:4px 0}
@@ -266,33 +379,26 @@
   .cat-empty {color:var(--muted);font-size:12px}
 
   /* ---------- god-view dashboard ---------- */
+  /* Three bands, top to bottom: the control bar, the map, the standings.
+     Only the info rail floats, and the canvas reserves its width so no card
+     ever sits on top of playable ground. */
   body.dash-active { overflow: hidden; }
   body.dash-active main {
-    max-width: none; margin: 0;
-    padding: 10px clamp(12px, 2vw, 24px);
-    height: var(--dash-h, calc(100vh - 120px));
+    max-width: none; margin: 0; padding: 0;
+    height: var(--dash-h, calc(100vh - 34px));
     overflow: hidden;
   }
   #panel-dashboard { height: 100%; }
   .god-dash {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(320px, 27vw, 400px);
-    gap: 12px; height: 100%; min-height: 0;
+    --rail-w: clamp(300px, 26vw, 380px);
+    height: 100%; min-height: 0;
+    display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
   }
-  .dash-map {
-    position: relative; min-width: 0; min-height: 0;
-    border: 1px solid var(--line); border-radius: 12px;
-    background: #12333f; overflow: hidden;
-    display: flex; flex-direction: column;
-  }
-  /* GM controls sit in a toolbar strip above the map instead of floating over
-     it, so they never cover contested territory; the legend is a footer strip
-     for the same reason. */
+  /* Control bar: a solid band above the map, never over it. */
   .gm-bar {
-    flex: 0 0 auto;
     display: flex; flex-wrap: wrap; align-items: center;
-    gap: 8px 10px; padding: 8px 12px;
-    background: #16201a; border-bottom: 1px solid var(--line);
+    gap: 6px 8px; padding: 8px 12px;
+    background: var(--panel); border-bottom: 1px solid var(--line);
   }
   .gm-bar .gm-actions { gap: 6px; margin-left: auto; }
   .gm-bar button { padding: 5px 10px; font-size: 12px; }
@@ -300,26 +406,63 @@
     flex: 1 1 240px; min-width: 0; margin: 0;
     font-size: 11px; line-height: 1.35; color: var(--muted);
   }
-  .map-canvas { position: relative; flex: 1 1 auto; min-height: 0; }
-  /* Inset the board so no territory ever touches the card border. */
-  .dash-map #specBoard {
-    position: absolute; top: 12px; left: 12px;
-    width: calc(100% - 24px); height: calc(100% - 24px);
-    aspect-ratio: auto; max-height: none;
+  /* The map fills the middle band; the canvas stops short of the rail. */
+  .dash-map {
+    position: relative; min-height: 0;
+    overflow: hidden; background: var(--map-bg);
+  }
+  .map-canvas {
+    position: absolute; inset: 0; right: var(--rail-w);
+    cursor: grab; touch-action: none;
+  }
+  .map-canvas.dragging { cursor: grabbing; }
+  .map-canvas #specBoard {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
     border: 0; border-radius: 0;
   }
-  /* The player legend is a footer strip, not an overlay, so it never hides
-     territory; it scrolls once a class is large. */
-  .map-legend {
-    flex: 0 0 auto;
-    padding: 6px 12px;
-    border-top: 1px solid var(--line);
-    background: #16201a;
-    max-height: 64px; overflow-y: auto;
+  /* Map recipe read-out: a quiet overlay in the map's bottom-left corner. */
+  .map-meta {
+    position: absolute; left: 10px; bottom: 10px; z-index: 3;
+    max-width: calc(100% - 24px);
+    padding: 3px 8px; border-radius: 7px;
+    background: color-mix(in srgb, var(--map-bg) 72%, transparent);
+    border: 1px solid color-mix(in srgb, var(--overlay-line) 55%, transparent);
+    color: var(--muted); font: 11px/1.4 Consolas, monospace;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    pointer-events: none;
   }
-  .map-legend .spec-legend { margin: 0; gap: 4px 14px; font-size: 11px; }
-  .dash-side { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
-  .dash-side .card { margin: 0; padding: 12px 14px; }
+  .map-meta:empty { display: none; }
+  /* Info rail: a light overlay over the water strip beside the board. */
+  .dash-side {
+    position: absolute; top: 10px; right: 10px; bottom: 10px; z-index: 4;
+    width: calc(var(--rail-w) - 20px);
+    display: flex; flex-direction: column; gap: 8px; min-height: 0;
+  }
+  .dash-side .card {
+    margin: 0; padding: 12px 14px;
+    background: var(--overlay); border-color: var(--overlay-line);
+    backdrop-filter: blur(4px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .18);
+  }
+  /* Standings: a solid ranking bar under the map — colour, name, points. */
+  .map-legend {
+    display: flex; align-items: center; gap: 12px;
+    height: 36px; padding: 0 12px;
+    background: var(--panel); border-top: 1px solid var(--line);
+    overflow-x: auto; overflow-y: hidden;
+  }
+  .map-legend .spec-legend {
+    flex: 1 1 auto; min-width: 0;
+    flex-wrap: nowrap; margin: 0; gap: 4px 16px; font-size: 11.5px;
+  }
+  .map-legend .spec-legend > span { flex: 0 0 auto; }
+  .map-legend .spec-legend .swatch { margin-right: 0; flex: 0 0 auto; }
+  .map-legend .rank-points { color: var(--text); font-variant-numeric: tabular-nums; }
+  .map-legend .map-hint {
+    flex: 0 0 auto; margin-left: auto;
+    color: var(--muted); font-size: 11px; white-space: nowrap;
+  }
   .dash-side .card h2 { font-size: 15px; letter-spacing: 0; margin: 0; }
   .dash-side .bar { margin-bottom: 8px; }
   .dash-side .fold { padding: 0; overflow: hidden; }
@@ -336,11 +479,11 @@
   }
   .fold[open] > summary::before { transform: rotate(90deg); }
   .fold > summary > span:first-of-type { flex: 1; }
-  .fold > summary:hover { background: rgba(255, 255, 255, .03); }
+  .fold > summary:hover { background: var(--raise); }
   .fold-body { border-top: 1px solid var(--line); max-height: 230px; overflow: auto; padding: 4px 0; }
   .fold-empty { color: var(--muted); font-size: 12px; padding: 12px; text-align: center; }
   .attack-row { display: flex; gap: 8px; align-items: flex-start; padding: 7px 14px; }
-  .attack-row + .attack-row, .net-row + .net-row { border-top: 1px solid rgba(59, 71, 62, .55); }
+  .attack-row + .attack-row, .net-row + .net-row { border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
   .attack-main { min-width: 0; flex: 1; }
   .attack-title, .net-main { font-size: 12.5px; line-height: 1.35; overflow-wrap: anywhere; }
   .attack-sub, .net-meta { color: var(--muted); font-size: 11px; line-height: 1.4; }
@@ -369,7 +512,8 @@
   .players-btn .badge { font-size: 10px; padding: 1px 7px; }
   .modal {
     position: fixed; inset: 0; z-index: 120;
-    background: rgba(5, 10, 8, .62); backdrop-filter: blur(3px);
+    background: color-mix(in srgb, #000 55%, transparent);
+    backdrop-filter: blur(3px);
     display: flex; align-items: center; justify-content: center;
     padding: 24px;
   }
@@ -383,7 +527,7 @@
   .players-panel h2 { font-size: 18px; }
   .trend { margin: 4px 0 14px; }
   .trend-head { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); }
-  #adminTrendChart { display: block; width: 100%; height: auto; margin-top: 6px; background: rgba(0,0,0,.18); border: 1px solid var(--line); border-radius: 8px; }
+  #adminTrendChart { display: block; width: 100%; height: auto; margin-top: 6px; background: var(--chart-bg); border: 1px solid var(--line); border-radius: 8px; }
 
   /* Session mode: header badge, mode cards, roster editor */
   #modeBadge { text-transform: uppercase; letter-spacing: .08em; }
@@ -393,9 +537,9 @@
   .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 2px 0 10px; }
   .mode-card { display: flex; flex-direction: column; gap: 3px; padding: 11px 14px; text-align: left;
     border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); cursor: pointer; }
-  .mode-card:hover:not(:disabled) { background: #32402f; }
+  .mode-card:hover:not(:disabled) { background: var(--panel-3); }
   .mode-card[aria-checked="true"], .mode-card[aria-checked="true"]:hover {
-    border-color: var(--accent); background: rgba(210, 250, 105, .09);
+    border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, transparent);
     box-shadow: inset 0 0 0 1px var(--accent); }
   .mode-card strong { font-size: 14px; }
   .mode-card span { color: var(--muted); font-size: 12px; line-height: 1.45; }
@@ -408,13 +552,13 @@
   .mode-note { margin: 0 0 8px; color: var(--muted); font-size: 12px; line-height: 1.5; }
   /* While a name is picked, team cards read as drop targets. */
   .team-workspace.picking .team-card { cursor: copy; }
-  .team-workspace.picking .team-card:hover { border-color: var(--accent); background: rgba(210, 250, 105, .07); }
+  .team-workspace.picking .team-card:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent); }
   .team-workspace.picking-seat .roster-tray:hover { border-color: var(--accent); }
   .teams-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
   .teams-bar .spacer { flex: 1 1 auto; }
   .roster-tray { border: 1px dashed var(--line); border-radius: 10px; padding: 8px 10px;
-    margin-bottom: 12px; background: rgba(0, 0, 0, .16); }
-  .roster-tray.drop-hot { border-color: var(--accent); background: rgba(210, 250, 105, .08); }
+    margin-bottom: 12px; background: color-mix(in srgb, var(--bg) 16%, transparent); }
+  .roster-tray.drop-hot { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
   .roster-tray .bar { margin-bottom: 2px; }
   .roster-tray .bar h3 { margin: 0; }
   .tray-chips { display: flex; flex-wrap: wrap; gap: 5px; min-height: 24px; margin: 6px 0 4px; }
@@ -423,7 +567,7 @@
   .roster-draft:empty { display: none; }
   .team-card { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 10px;
     background: var(--panel-2); border: 1px solid var(--line); border-left-width: 5px; }
-  .team-card.drop-hot { border-color: var(--accent); background: rgba(210, 250, 105, .08); }
+  .team-card.drop-hot { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
   .team-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .team-card .team-head { display: flex; gap: 6px; align-items: center; }
   .team-card .team-head input { flex: 1 1 auto; min-width: 0; }
@@ -456,28 +600,74 @@
   .teams-panel .errors { margin-top: 8px; }
   .teams-panel .ok { margin-bottom: 6px; }
 
+  /* Narrow screens stack the dashboard: the map takes the top band and the
+     info rail returns to the page flow beneath it. */
   @media(max-width:900px){
     body.dash-active { overflow: auto; }
     body.dash-active main { height: auto; overflow: visible; }
-    .god-dash { grid-template-columns: 1fr; height: auto; }
-    .dash-map { min-height: 56vh; }
+    .god-dash { display: flex; flex-direction: column; height: auto; }
+    .dash-map { display: flex; flex-direction: column; overflow: visible; }
+    .map-canvas { position: relative; inset: auto; flex: 0 0 58vh; }
+    .dash-side { position: relative; inset: auto; width: auto; min-height: 0; margin: 8px; }
+    .map-legend { height: auto; min-height: 36px; }
+    .map-legend .map-hint { display: none; }
     .log-card .log-body { max-height: 280px; }
   }
-  @media(max-width:1200px){header .meta{display:none}}
-  @media(max-width:720px){.bank-layout{grid-template-columns:1fr}.question-list{max-height:180px}.tabs{padding:8px}.tab{padding:6px}main{padding:10px}header .sub,header .meta,header .join-link{display:none}}
+
+  /* Create session: the map recipe dialog */
+  .map-panel { width: min(560px, 94vw); }
+  .map-panel h2 { font-size: 18px; margin: 0 0 4px; }
+  .map-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin-top: 12px; }
+  .map-fields label { display: block; margin: 0; font-size: 12px; color: var(--muted); }
+  .map-fields label.wide { grid-column: 1 / -1; }
+  .map-fields input, .map-fields select { margin-top: 4px; }
+  .map-preview { margin-top: 10px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+  .map-preview b { color: var(--text); font-weight: 600; }
+  @media(max-width:520px){ .map-fields { grid-template-columns: 1fr; } }
+  /* The header never wraps: secondary chrome trims before the wordmark. */
+  @media(max-width:1200px){ header .join-link { display: none; } }
+  @media(max-width:720px){
+    .bank-layout{grid-template-columns:1fr}
+    .question-list{max-height:180px}
+    main{padding:10px}
+    header{padding:0 8px; gap:6px}
+    .tabs{padding-left:4px}
+    .tab{padding:4px 7px; font-size:11.5px}
+    .players-btn .badge{display:none}
+  }
 </style>
+<script>
+  // Apply the saved palette before first paint so a light theme never flashes.
+  try { document.documentElement.dataset.theme = localStorage.getItem('annex.theme') || 'forest'; }
+  catch (_) { document.documentElement.dataset.theme = 'forest'; }
+</script>
 </head>
 <body>
 
 <header>
-  <h1><span class="mark" aria-hidden="true">◈</span> ANNEX<span class="suffix">.cs</span></h1>
-  <span class="sub">Game master console</span>
+  <h1 title="Game master console"><span class="mark" aria-hidden="true">◈</span> ANNEX<span class="suffix">.cs</span></h1>
   <span id="modeBadge" class="badge idle" hidden>individual</span>
-  <span class="meta" id="serverMeta"></span>
+  <nav class="tabs" id="mainTabs" aria-label="Sections" hidden>
+    <button class="tab active" data-tab="dashboard">Dashboard</button>
+    <button class="tab" data-tab="questions">Questions</button>
+    <button class="tab" data-tab="results">Class results</button>
+  </nav>
+  <span class="spacer"></span>
   <button type="button" class="join-link" id="joinLink" hidden
           aria-label="Students join address — click to copy"
           title="Click to copy the address students open in their browser"><code id="joinUrl">—</code></button>
-  <span class="spacer"></span>
+  <select id="themePick" class="theme-pick" aria-label="Theme" title="Theme">
+    <optgroup label="Dark">
+      <option value="forest">Forest</option>
+      <option value="ocean">Ocean</option>
+      <option value="ember">Ember</option>
+    </optgroup>
+    <optgroup label="Light">
+      <option value="parchment">Parchment</option>
+      <option value="daylight">Daylight</option>
+      <option value="mint">Mint</option>
+    </optgroup>
+  </select>
   <button id="teamsBtn" class="players-btn" aria-controls="teamsView" aria-expanded="false" hidden>Mode &amp; teams <span id="teamCount" class="badge idle">0</span></button>
   <button id="playersBtn" class="players-btn" aria-controls="playersView" aria-expanded="false" hidden>Players <span id="playerCount" class="badge idle">0</span></button>
   <div id="connDot" title="polling status"></div>
@@ -498,73 +688,69 @@
 
 <!-- Dashboard -->
 <div id="dashView" hidden>
-  <div class="tabs">
-    <button class="tab active" data-tab="dashboard">Dashboard</button>
-    <button class="tab" data-tab="questions">Questions</button>
-    <button class="tab" data-tab="results">Class results</button>
-  </div>
-
   <main>
     <!-- DASHBOARD (god view) -->
     <section class="panel active" id="panel-dashboard">
       <div class="god-dash">
-        <div class="dash-map">
-          <div class="gm-bar">
-            <span id="gmPhase" class="badge idle">—</span>
-            <span id="specStatus" class="badge idle">connecting…</span>
-            <p class="gm-hint" id="gmHint"></p>
-            <div class="gm-actions">
-              <button id="startBtn" class="primary">▶ Start session</button>
-              <button id="pauseBtn">⏸ Pause</button>
-              <button id="resumeBtn">▶ Resume</button>
-              <button id="stopBtn" class="danger">⏹ Stop</button>
-              <button id="restartBtn">🔄 Restart</button>
-              <button id="newSessionBtn" class="danger">🗺 New session / map</button>
-            </div>
-          </div>
-          <div class="map-canvas">
-            <svg id="specBoard" viewBox="0 0 20 15" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Live game board"></svg>
-          </div>
-          <div class="map-legend">
-            <div class="spec-legend" id="specLegend"><span>No players yet.</span></div>
+        <div class="gm-bar">
+          <span id="gmPhase" class="badge idle">—</span>
+          <span id="specStatus" class="badge idle">connecting…</span>
+          <p class="gm-hint" id="gmHint"></p>
+          <div class="gm-actions">
+            <button id="startBtn" class="primary">▶ Start session</button>
+            <button id="pauseBtn">⏸ Pause</button>
+            <button id="resumeBtn">▶ Resume</button>
+            <button id="stopBtn" class="danger">⏹ Stop</button>
+            <button id="restartBtn">🔄 Restart</button>
+            <button id="newSessionBtn" class="danger">🗺 New session / map</button>
           </div>
         </div>
-        <aside class="dash-side">
-          <details class="card fold" id="attacksCard" open>
-            <summary><span>Attacks in progress</span><span id="attackCount" class="badge idle">0</span></summary>
-            <div class="fold-body" id="battleBody"><div class="fold-empty">No attacks in progress.</div></div>
-          </details>
-          <details class="card fold" id="networkCard">
-            <summary><span>Network</span><span id="netCount" class="badge idle">0</span></summary>
-            <div class="fold-body" id="netBody"><div class="fold-empty">No clients connected.</div></div>
-          </details>
-          <section class="card log-card">
-            <div class="bar"><h2>Game log</h2><button id="logClear">Clear</button></div>
-            <div class="log-toolbar">
-              <button class="filter-chip active" data-kinds="steal,objective">⚔️ Fights</button>
-              <button class="filter-chip active" data-kinds="capture">🎯 Captures</button>
-              <button class="filter-chip active" data-kinds="combat">💬 Combat</button>
-              <button class="filter-chip active" data-kinds="streak">🔥 Streaks</button>
-              <button class="filter-chip active" data-kinds="admin,system,info">⚙️ Admin</button>
-              <span class="spacer"></span>
-              <label><input type="checkbox" id="logAutoScroll" checked /> Auto-scroll</label>
-            </div>
-            <div id="logBody" class="log-body">
-              <div class="log-empty">No events yet.</div>
-            </div>
-          </section>
-          <section class="card broadcast-card">
-            <div class="bar"><h2>Broadcast</h2>
-              <label class="urgent"><input type="checkbox" id="broadcastUrgent" /> Urgent</label>
-            </div>
-            <div class="form-row">
-              <input id="broadcastMsg" placeholder="Message to players…" maxlength="200" />
-              <select id="broadcastTarget" aria-label="Broadcast target"><option value="">Everyone</option></select>
-              <button class="primary" id="broadcastBtn">Send</button>
-            </div>
-            <div class="errors" id="broadcastError"></div>
-          </section>
-        </aside>
+        <div class="dash-map">
+          <div class="map-canvas" id="mapCanvas">
+            <svg id="specBoard" viewBox="0 0 20 15" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Live game board"></svg>
+            <div class="map-meta" id="mapMeta"></div>
+          </div>
+          <aside class="dash-side" id="dashSide">
+            <details class="card fold" id="attacksCard" open>
+              <summary><span>Attacks in progress</span><span id="attackCount" class="badge idle">0</span></summary>
+              <div class="fold-body" id="battleBody"><div class="fold-empty">No attacks in progress.</div></div>
+            </details>
+            <details class="card fold" id="networkCard">
+              <summary><span>Network</span><span id="netCount" class="badge idle">0</span></summary>
+              <div class="fold-body" id="netBody"><div class="fold-empty">No clients connected.</div></div>
+            </details>
+            <section class="card log-card">
+              <div class="bar"><h2>Game log</h2><button id="logClear">Clear</button></div>
+              <div class="log-toolbar">
+                <button class="filter-chip active" data-kinds="steal,objective">⚔️ Fights</button>
+                <button class="filter-chip active" data-kinds="capture">🎯 Captures</button>
+                <button class="filter-chip active" data-kinds="combat">💬 Combat</button>
+                <button class="filter-chip active" data-kinds="streak">🔥 Streaks</button>
+                <button class="filter-chip active" data-kinds="admin,system,info">⚙️ Admin</button>
+                <span class="spacer"></span>
+                <label><input type="checkbox" id="logAutoScroll" checked /> Auto-scroll</label>
+              </div>
+              <div id="logBody" class="log-body">
+                <div class="log-empty">No events yet.</div>
+              </div>
+            </section>
+            <section class="card broadcast-card">
+              <div class="bar"><h2>Broadcast</h2>
+                <label class="urgent"><input type="checkbox" id="broadcastUrgent" /> Urgent</label>
+              </div>
+              <div class="form-row">
+                <input id="broadcastMsg" placeholder="Message to players…" maxlength="200" />
+                <select id="broadcastTarget" aria-label="Broadcast target"><option value="">Everyone</option></select>
+                <button class="primary" id="broadcastBtn">Send</button>
+              </div>
+              <div class="errors" id="broadcastError"></div>
+            </section>
+          </aside>
+        </div>
+        <div class="map-legend">
+          <div class="spec-legend" id="specLegend"><span>No players yet.</span></div>
+          <span class="map-hint">Scroll to zoom · drag to pan · double-click to fit</span>
+        </div>
       </div>
     </section>
 
@@ -692,6 +878,36 @@
   </div>
 </div>
 
+<!-- Create session: map recipe dialog -->
+<div id="mapView" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="mapTitle">
+  <form class="modal-panel map-panel" id="mapForm" novalidate>
+    <div class="bar"><h2 id="mapTitle">Create a new session</h2><button type="button" id="mapClose" aria-label="Close map settings">✕</button></div>
+    <p class="hint">Every player returns to the lobby and the board is drawn from scratch. The recipe below decides the shape of the land.</p>
+    <div class="map-fields">
+      <label>Shape
+        <select id="mapShape">
+          <option value="blob">Continent (organic)</option>
+          <option value="rectangle">Rectangle</option>
+          <option value="diamond">Diamond</option>
+          <option value="hexagon">Hexagon</option>
+          <option value="cross">Cross</option>
+        </select>
+      </label>
+      <label>Seed <input id="mapSeed" maxlength="40" placeholder="blank = random" autocomplete="off"></label>
+      <label>Columns <input id="mapWidth" type="number" min="8" max="40" step="1" value="20" required></label>
+      <label>Rows <input id="mapHeight" type="number" min="8" max="40" step="1" value="15" required></label>
+      <label>Islands <input id="mapIslands" type="number" min="0" max="12" step="1" value="2" required></label>
+      <label>Objectives <input id="mapObjectives" type="number" min="0" max="12" step="1" value="4" required></label>
+      <label class="wide">Land fill <span id="mapFillLabel">55%</span>
+        <input id="mapFill" type="range" min="30" max="95" step="1" value="55">
+      </label>
+    </div>
+    <p class="map-preview" id="mapPreview"></p>
+    <div class="errors" id="mapError" role="alert"></div>
+    <div class="form-row"><button type="submit" class="primary" id="mapCreate">Create session</button><button type="button" id="mapCancel">Cancel</button></div>
+  </form>
+</div>
+
 <script>
 (() => {
 'use strict';
@@ -756,7 +972,11 @@ function renderAuth() {
   $('#logoutBtn').hidden = !state.authed;
   $('#playersBtn').hidden = !state.authed;
   $('#teamsBtn').hidden = !state.authed;
+  $('#mainTabs').hidden = !state.authed;
   if (!state.authed) {
+    $('#modeBadge').hidden = true;
+    $('#joinLink').hidden = true;
+    $('#mapMeta').textContent = '';
     stopPolling();
     closePlayers();
     closeTeams(true);
@@ -834,9 +1054,29 @@ function stopEventPolling() {
   state.eventPollTimer = null;
 }
 
+// -------- themes --------
+/* Six palettes shared with the player client. Tokens drive the CSS; the SVG
+   board and the points chart read them back so both follow the palette. */
+const THEME_KEY = 'annex.theme';
+const THEMES = ['forest', 'ocean', 'ember', 'parchment', 'daylight', 'mint'];
+const themeMeta = document.querySelector('meta[name="theme-color"]');
+function themeColor(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+function applyTheme(name) {
+  const theme = THEMES.includes(name) ? name : 'forest';
+  document.documentElement.dataset.theme = theme;
+  const pick = $('#themePick');
+  if (pick) pick.value = theme;
+  try { localStorage.setItem(THEME_KEY, theme); } catch (_) {}
+  if (themeMeta) themeMeta.content = themeColor('--bg') || '#101714';
+  renderSpecBoard();
+  renderAdminTrend();
+}
+
 // -------- spectator WebSocket --------
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const specUi = { paths: {}, names: {}, metas: {}, attacks: null };
+const specUi = { paths: {}, names: {}, crowns: {}, attacks: null };
 
 function setSpecStatus(online) {
   const el = $('#specStatus');
@@ -996,20 +1236,172 @@ function specText(parent, cls, x, y, text) {
   return el;
 }
 
+// -------- map viewport: wheel zoom, drag pan, pinch --------
+/* The board lives in one <g> that carries translate+scale. The SVG viewBox is
+   stretched to the canvas aspect, so screen pixels map linearly to board units
+   and the pointer can zoom around the exact spot under the cursor. */
+const VIEW_MIN = 1, VIEW_MAX = 8;
+/* 3% breathing room on each side so an edge territory's outline is never
+   shaved by the canvas bounds. */
+const VIEW_PAD = 1.06;
+const specView = { scale: 1, tx: 0, ty: 0, vw: 20, vh: 15, group: null };
+const viewPointers = new Map();
+let viewPinch = null;
+
+function applyView() {
+  if (!specView.group) return;
+  specView.group.setAttribute('transform',
+    `translate(${specView.tx.toFixed(3)} ${specView.ty.toFixed(3)}) ` +
+    `scale(${specView.scale.toFixed(4)})`);
+}
+
+/* Keep the board pinned: centred while it is smaller than the canvas, then
+   clamped so the water never shows a gap along an edge. */
+function clampView() {
+  const spec = state.spec;
+  if (!spec) return;
+  const sw = spec.gridW * specView.scale, sh = spec.gridH * specView.scale;
+  specView.tx = sw <= specView.vw ? (specView.vw - sw) / 2
+    : Math.min(0, Math.max(specView.vw - sw, specView.tx));
+  specView.ty = sh <= specView.vh ? (specView.vh - sh) / 2
+    : Math.min(0, Math.max(specView.vh - sh, specView.ty));
+}
+
+/* A recreated map always lands inside the visible area: fit resets the zoom. */
+function fitView(reset) {
+  const spec = state.spec;
+  const canvas = $('#mapCanvas');
+  const svg = $('#specBoard');
+  if (!spec || !canvas || !svg) return;
+  if (reset) specView.scale = 1;
+  const rect = canvas.getBoundingClientRect();
+  const boardAspect = spec.gridW / spec.gridH;
+  const aspect = rect.width > 0 && rect.height > 0 ? rect.width / rect.height : boardAspect;
+  if (aspect >= boardAspect) {
+    specView.vh = spec.gridH;
+    specView.vw = spec.gridH * aspect;
+  } else {
+    specView.vw = spec.gridW;
+    specView.vh = spec.gridW / aspect;
+  }
+  specView.vw *= VIEW_PAD;
+  specView.vh *= VIEW_PAD;
+  svg.setAttribute('viewBox', `0 0 ${specView.vw.toFixed(3)} ${specView.vh.toFixed(3)}`);
+  clampView();
+  applyView();
+}
+
+function viewPoint(clientX, clientY) {
+  const rect = $('#specBoard').getBoundingClientRect();
+  return {
+    x: (clientX - rect.left) / Math.max(1, rect.width) * specView.vw,
+    y: (clientY - rect.top) / Math.max(1, rect.height) * specView.vh,
+  };
+}
+
+function zoomAt(point, factor) {
+  const next = Math.min(VIEW_MAX, Math.max(VIEW_MIN, specView.scale * factor));
+  const ratio = next / specView.scale;
+  specView.tx = point.x - ratio * (point.x - specView.tx);
+  specView.ty = point.y - ratio * (point.y - specView.ty);
+  specView.scale = next;
+  clampView();
+  applyView();
+}
+
+function pinchMid() {
+  const [a, b] = [...viewPointers.values()];
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+}
+
+function startPinch() {
+  if (viewPointers.size !== 2) { viewPinch = null; return; }
+  const [a, b] = [...viewPointers.values()];
+  viewPinch = {
+    dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+    mid: pinchMid(),
+    scale: specView.scale, tx: specView.tx, ty: specView.ty,
+  };
+}
+
+function movePinch() {
+  if (!viewPinch) return;
+  const [a, b] = [...viewPointers.values()];
+  const dist = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+  const mid = pinchMid();
+  const next = Math.min(VIEW_MAX, Math.max(VIEW_MIN, viewPinch.scale * dist / viewPinch.dist));
+  const ratio = next / viewPinch.scale;
+  const from = viewPoint(viewPinch.mid.x, viewPinch.mid.y);
+  const to = viewPoint(mid.x, mid.y);
+  specView.scale = next;
+  specView.tx = to.x - ratio * (from.x - viewPinch.tx);
+  specView.ty = to.y - ratio * (from.y - viewPinch.ty);
+  clampView();
+  applyView();
+}
+
+function wireViewport() {
+  const canvas = $('#mapCanvas');
+  if (!canvas) return;
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1;
+    /* A touchpad pinch arrives as ctrl+wheel with much smaller deltas. */
+    const factor = Math.exp(-e.deltaY * unit * (e.ctrlKey ? 0.008 : 0.0016));
+    zoomAt(viewPoint(e.clientX, e.clientY), factor);
+  }, { passive: false });
+
+  canvas.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    canvas.setPointerCapture(e.pointerId);
+    viewPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    canvas.classList.add('dragging');
+    startPinch();
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    const prev = viewPointers.get(e.pointerId);
+    if (!prev) return;
+    viewPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (viewPointers.size === 1) {
+      const rect = $('#specBoard').getBoundingClientRect();
+      specView.tx += (e.clientX - prev.x) / Math.max(1, rect.width) * specView.vw;
+      specView.ty += (e.clientY - prev.y) / Math.max(1, rect.height) * specView.vh;
+      clampView();
+      applyView();
+    } else if (viewPointers.size === 2) {
+      movePinch();
+    }
+  });
+
+  const release = e => {
+    if (!viewPointers.delete(e.pointerId)) return;
+    if (viewPointers.size === 2) startPinch();
+    else if (viewPointers.size < 2) viewPinch = null;
+    if (!viewPointers.size) canvas.classList.remove('dragging');
+  };
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointercancel', release);
+  canvas.addEventListener('dblclick', () => fitView(true));
+
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(() => fitView(false)).observe(canvas);
+  }
+}
+
 function buildSpecBoard() {
   const spec = state.spec;
   const svg = $('#specBoard');
   if (!spec || !svg) return;
-  const w = spec.gridW, h = spec.gridH;
-  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  const w = spec.gridW;
   svg.replaceChildren();
-  specUi.paths = {}; specUi.names = {}; specUi.metas = {};
+  specUi.paths = {}; specUi.names = {}; specUi.crowns = {};
 
-  const water = document.createElementNS(SVG_NS, 'rect');
-  water.setAttribute('class', 'water');
-  water.setAttribute('width', w);
-  water.setAttribute('height', h);
-  svg.append(water);
+  /* Everything that belongs to the board lives in one transformed group, so
+     wheel zoom and drag pan move the whole map as a unit. */
+  const board = document.createElementNS(SVG_NS, 'g');
+  specView.group = board;
+  svg.append(board);
 
   for (const [a, b] of spec.seaLinks) {
     const cellsA = spec.regions[a], cellsB = spec.regions[b];
@@ -1019,13 +1411,13 @@ function buildSpecBoard() {
     const path = document.createElementNS(SVG_NS, 'path');
     path.setAttribute('class', 'ferry');
     path.setAttribute('d', `M ${ax.toFixed(2)} ${ay.toFixed(2)} L ${bx.toFixed(2)} ${by.toFixed(2)}`);
-    svg.append(path);
+    board.append(path);
   }
 
   const regionsG = document.createElementNS(SVG_NS, 'g');
   const attacksG = document.createElementNS(SVG_NS, 'g');
   const labelsG = document.createElementNS(SVG_NS, 'g');
-  svg.append(regionsG, attacksG, labelsG);
+  board.append(regionsG, attacksG, labelsG);
   specUi.attacks = attacksG;
 
   for (const [key, cells] of Object.entries(spec.regions)) {
@@ -1041,14 +1433,18 @@ function buildSpecBoard() {
     specUi.paths[root] = path;
 
     const [cx, cy] = specCentre(cells);
-    specUi.names[root] = specText(labelsG, 'tname', cx, cy, spec.names[root] || '');
-    specUi.metas[root] = specText(labelsG, 'tmeta', cx, cy + .24, '');
+    /* Ownership reads through colour alone; the label carries the name and
+       walls, and the capital crown floats just above it. */
+    specUi.names[root] = specText(labelsG, 'tname', cx, cy + .1, spec.names[root] || '');
+    specUi.crowns[root] = specText(labelsG, 'tcrown', cx, cy - .2, '♛');
+    specUi.crowns[root].setAttribute('display', 'none');
     for (const cell of cells) {
       if (!spec.objectives.has(cell)) continue;
       specText(labelsG, 'objective', cell % w + .5, Math.floor(cell / w) + .72, '★');
     }
   }
   renderSpecBoard();
+  fitView(true);
 }
 
 function specOwner(spec, fid) {
@@ -1064,19 +1460,22 @@ function renderSpecBoard() {
   const byId = new Map(spec.players.map(p => [p.id, p]));
   const contested = new Set(spec.battles.map(b => b.root));
   const capitalRoots = new Set(Object.values(spec.capitals).filter(v => v !== null && v !== undefined));
+  /* Neutral ground follows the palette, so a light theme keeps its contrast. */
+  const neutralFill = themeColor('--neutral') || '#5f7357';
+  const neutralStroke = themeColor('--overlay-line') || '#84927c';
   for (const [rootStr, path] of Object.entries(specUi.paths)) {
     const root = Number(rootStr);
     const owner = specOwner(spec, spec.tiles[root]);
-    path.setAttribute('fill', owner ? owner.color : '#5f7357');
+    path.setAttribute('fill', owner ? owner.color : neutralFill);
     path.setAttribute('fill-opacity', owner ? '0.55' : '1');
-    path.setAttribute('stroke', owner ? owner.color : '#84927c');
+    path.setAttribute('stroke', owner ? owner.color : neutralStroke);
     path.classList.toggle('contested', contested.has(root));
     const walls = spec.walls[root] || 0;
     const title = path.querySelector('title');
     if (title) {
+      /* The map shows ownership as colour only, so the tooltip stays neutral. */
       title.textContent = [
         spec.names[root] || 'Territory',
-        owner ? owner.name : 'Neutral',
         Math.round(spec.values[root] || 0).toLocaleString('en-GB') + ' pts',
         walls ? walls + ' wall' + (walls > 1 ? 's' : '') : '',
         capitalRoots.has(root) ? 'national capital' : '',
@@ -1084,12 +1483,10 @@ function renderSpecBoard() {
       ].filter(Boolean).join(' · ');
     }
     const nameEl = specUi.names[root];
-    if (nameEl) nameEl.textContent = (capitalRoots.has(root) ? '♛ ' : '') +
-      (walls ? '▰'.repeat(walls) + ' ' : '') + (spec.names[root] || '');
-    const metaEl = specUi.metas[root];
-    if (metaEl) metaEl.textContent = owner
-      ? owner.name + (spec.mode === 'team' ? ' 👥' + (owner.online || 0) : '')
-      : 'Neutral';
+    if (nameEl) nameEl.textContent = (walls ? '▰'.repeat(walls) + ' ' : '') +
+      (spec.names[root] || '');
+    const crownEl = specUi.crowns[root];
+    if (crownEl) crownEl.setAttribute('display', capitalRoots.has(root) ? 'inline' : 'none');
   }
   specUi.attacks.replaceChildren();
   for (const b of spec.battles) {
@@ -1120,16 +1517,21 @@ function renderSpecLegend() {
   if (!el) return;
   const spec = state.spec;
   if (!spec) { el.innerHTML = '<span>No players yet.</span>'; return; }
+  const chip = (color, name, score) =>
+    `<span class="chip"><span class="swatch" style="background:${escapeAttr(color)}"></span>` +
+    `<span>${escapeHtml(name)}</span>` +
+    `<b class="rank-points">${Number(score || 0).toLocaleString('en-GB')}</b></span>`;
+  /* Ranking bar: colour, name and points — nothing else. */
   if (spec.mode === 'team') {
     const teams = [...(spec.teams || [])].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
     if (!teams.length) { el.innerHTML = '<span>No teams yet.</span>'; return; }
-    el.innerHTML = teams.map(t => `<span class="chip"><span class="swatch" style="background:${escapeAttr(t.color)}"></span>${escapeHtml(t.name)} · ${t.score} · 👥${t.online}/${t.members}</span>`).join('');
+    el.innerHTML = teams.map(t => chip(t.color, t.name, t.score)).join('');
     return;
   }
   if (!spec.players.length) { el.innerHTML = '<span>No players yet.</span>'; return; }
   el.innerHTML = [...spec.players]
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
-    .map(p => `<span class="chip"><span class="swatch" style="background:${escapeAttr(p.color)}"></span>${escapeHtml(p.name)} · ${p.score}</span>`)
+    .map(p => chip(p.color, p.name, p.score))
     .join('');
 }
 
@@ -1359,7 +1761,7 @@ async function pollStats() {
   }
 }
 
-// -------- render stats (phase, meta, players, broadcast targets) --------
+// -------- render stats (phase, map recipe, players, broadcast targets) --------
 function fmtUptime(s) {
   s = Math.floor(s);
   if (s < 60) return s + 's';
@@ -1367,12 +1769,26 @@ function fmtUptime(s) {
   return Math.floor(s / 3600) + 'h ' + Math.floor((s % 3600) / 60) + 'm';
 }
 
+/* The recipe read-out rides in the map's bottom-left corner, so the header
+   keeps a single thin row. */
+function renderMapMeta(s) {
+  const meta = $('#mapMeta');
+  if (!meta) return;
+  const map = s.map || {};
+  const parts = [`${MAP_SHAPE_LABELS[map.shape] || s.shape} ${s.grid.w}×${s.grid.h}`];
+  if (Number.isFinite(map.islands)) {
+    parts.push(`${map.islands} island${map.islands === 1 ? '' : 's'}`);
+  }
+  parts.push(`${s.playable} land cells`);
+  parts.push(`${s.objectives.length} objective${s.objectives.length === 1 ? '' : 's'}`);
+  meta.textContent = parts.join(' · ');
+}
+
 function renderStats() {
   const s = state.stats;
   if (!s) return;
   state.phase = s.phase || 'lobby';
-  $('#serverMeta').textContent =
-    `${s.shape} ${s.grid.w}×${s.grid.h} · ${s.playable} cells · ${s.objectives.length} objectives`;
+  renderMapMeta(s);
   const badge = $('#modeBadge');
   if (badge) {
     const team = s.mode === 'team';
@@ -1537,6 +1953,9 @@ function renderAdminTrend() {
   const svg = $('#adminTrendChart');
   if (!svg || $('#playersView').classList.contains('hidden')) return;
   const meta = $('#adminTrendMeta');
+  const mutedColor = themeColor('--muted') || '#84927c';
+  const lineColor = themeColor('--chart-line') || '#313d36';
+  const axisColor = themeColor('--chart-axis') || '#4a574e';
   const width = Math.max(320, Math.round(svg.parentElement.clientWidth || 560));
   const height = 130;
   svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
@@ -1557,7 +1976,7 @@ function renderAdminTrend() {
     hint.setAttribute('x', width / 2);
     hint.setAttribute('y', height / 2);
     hint.setAttribute('text-anchor', 'middle');
-    hint.setAttribute('fill', 'var(--muted)');
+    hint.setAttribute('fill', mutedColor);
     hint.setAttribute('font-size', '12');
     hint.textContent = tracked ? 'The trend appears after a few battles.' : 'No scores yet.';
     svg.append(hint);
@@ -1579,13 +1998,13 @@ function renderAdminTrend() {
     line.setAttribute('x2', width - pad.r);
     line.setAttribute('y1', gy.toFixed(1));
     line.setAttribute('y2', gy.toFixed(1));
-    line.setAttribute('stroke', value === 0 ? '#4a574e' : '#313d36');
+    line.setAttribute('stroke', value === 0 ? axisColor : lineColor);
     svg.append(line);
     const label = document.createElementNS(SVG_NS, 'text');
     label.setAttribute('x', pad.l - 5);
     label.setAttribute('y', (gy + 3).toFixed(1));
     label.setAttribute('text-anchor', 'end');
-    label.setAttribute('fill', 'var(--muted)');
+    label.setAttribute('fill', mutedColor);
     label.setAttribute('font-size', '10');
     label.textContent = Number(value).toLocaleString('en-GB');
     svg.append(label);
@@ -1595,7 +2014,7 @@ function renderAdminTrend() {
     label.setAttribute('x', (pad.l + fraction * plotW).toFixed(1));
     label.setAttribute('y', height - 4);
     label.setAttribute('text-anchor', anchor);
-    label.setAttribute('fill', 'var(--muted)');
+    label.setAttribute('fill', mutedColor);
     label.setAttribute('font-size', '10');
     label.textContent = trendMmss(fraction * tEnd);
     svg.append(label);
@@ -2634,9 +3053,9 @@ $('#logoutBtn').addEventListener('click', doLogout);
 
 // -------- tabs / dashboard sizing --------
 function fitDashboard() {
-  const tabs = document.querySelector('.tabs');
-  if (!tabs || !state.authed) return;
-  const bottom = tabs.getBoundingClientRect().bottom;
+  const bar = document.querySelector('header');
+  if (!bar || !state.authed) return;
+  const bottom = bar.getBoundingClientRect().bottom;
   document.documentElement.style.setProperty(
     '--dash-h', Math.max(320, Math.round(window.innerHeight - bottom)) + 'px');
 }
@@ -2657,6 +3076,106 @@ function showTab(name) {
   if (name === 'results') loadGames();
   if (name === 'questions') loadQuestions(true);
 }
+
+// -------- create session: map recipe dialog --------
+/* The recipe mirrors the server's map_settings(): shape, size, islands,
+   land fill, objectives and an optional seed for a repeatable board. */
+const MAP_SHAPE_LABELS = {
+  blob: 'Continent', rectangle: 'Rectangle', diamond: 'Diamond',
+  hexagon: 'Hexagon', cross: 'Cross',
+};
+
+function mapRecipe() {
+  return {
+    shape: $('#mapShape').value,
+    width: Number($('#mapWidth').value),
+    height: Number($('#mapHeight').value),
+    islands: Number($('#mapIslands').value),
+    fill: Number($('#mapFill').value) / 100,
+    objectives: Number($('#mapObjectives').value),
+    seed: $('#mapSeed').value.trim(),
+  };
+}
+
+function fillMapFields(map) {
+  map = map || {};
+  if (MAP_SHAPE_LABELS[map.shape]) $('#mapShape').value = map.shape;
+  if (Number.isFinite(map.width)) $('#mapWidth').value = map.width;
+  if (Number.isFinite(map.height)) $('#mapHeight').value = map.height;
+  if (Number.isFinite(map.islands)) $('#mapIslands').value = map.islands;
+  if (Number.isFinite(map.objectives)) $('#mapObjectives').value = map.objectives;
+  if (Number.isFinite(map.fill)) $('#mapFill').value = Math.round(map.fill * 100);
+  $('#mapSeed').value = map.seed || '';
+  renderMapPreview();
+}
+
+function renderMapPreview() {
+  const recipe = mapRecipe();
+  $('#mapFillLabel').textContent = $('#mapFill').value + '%';
+  const parts = [(MAP_SHAPE_LABELS[recipe.shape] || recipe.shape) + ' map'];
+  if (Number.isFinite(recipe.width) && Number.isFinite(recipe.height)) {
+    parts.push(recipe.width + '×' + recipe.height + ' cells');
+  }
+  if (Number.isFinite(recipe.islands)) {
+    parts.push(recipe.islands + ' island' + (recipe.islands === 1 ? '' : 's'));
+  }
+  if (Number.isFinite(recipe.objectives)) {
+    parts.push(recipe.objectives + ' objectives');
+  }
+  $('#mapPreview').textContent = parts.join(' · ');
+}
+
+function openMap() {
+  $('#mapError').textContent = '';
+  fillMapFields(state.stats && state.stats.map);
+  $('#mapView').classList.remove('hidden');
+  $('#mapShape').focus();
+}
+
+function closeMap() {
+  const view = $('#mapView');
+  if (!view || view.classList.contains('hidden')) return;
+  view.classList.add('hidden');
+  if (state.authed) $('#newSessionBtn').focus();
+}
+
+async function createSession(e) {
+  e.preventDefault();
+  const error = $('#mapError');
+  error.textContent = '';
+  const missing = ['#mapWidth', '#mapHeight', '#mapIslands', '#mapObjectives']
+    .some(sel => !$(sel).value.trim());
+  if (missing) {
+    error.textContent = 'Fill in columns, rows, islands and objectives.';
+    return;
+  }
+  const button = $('#mapCreate');
+  button.disabled = true;
+  try {
+    await api('/api/admin/game/new-session',
+      { method: 'POST', body: JSON.stringify({ map: mapRecipe() }) });
+    closeMap();
+    await pollStats();
+  } catch (err) {
+    error.textContent = err.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+$('#newSessionBtn').addEventListener('click', openMap);
+$('#mapClose').addEventListener('click', closeMap);
+$('#mapCancel').addEventListener('click', closeMap);
+$('#mapView').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeMap();
+});
+$('#mapForm').addEventListener('submit', createSession);
+for (const sel of ['#mapShape', '#mapWidth', '#mapHeight', '#mapIslands',
+                   '#mapObjectives', '#mapSeed', '#mapFill']) {
+  $(sel).addEventListener('input', renderMapPreview);
+}
+
+wireViewport();
 
 // -------- players overlay --------
 function openPlayers() {
@@ -2754,10 +3273,16 @@ $('#playersView').addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  if (!$('#teamsView').classList.contains('hidden')) closeTeams();
+  if (!$('#mapView').classList.contains('hidden')) closeMap();
+  else if (!$('#teamsView').classList.contains('hidden')) closeTeams();
   else if (!$('#playersView').classList.contains('hidden')) closePlayers();
 });
-window.addEventListener('resize', () => { if (state.authed) { fitDashboard(); renderAdminTrend(); } });
+window.addEventListener('resize', () => {
+  if (!state.authed) return;
+  fitDashboard();
+  fitView(false);
+  renderAdminTrend();
+});
 
 $('#playersBody').addEventListener('click', e => {
   const btn = e.target.closest('button[data-act]');
@@ -2794,8 +3319,6 @@ $('#stopBtn').addEventListener('click', () => gameAction('stop',
   'Stop the session? The current game ends and players are locked out until Restart or New session.'));
 $('#restartBtn').addEventListener('click', () => gameAction('restart',
   'Restart? The board is cleared, a new game row starts, and players wait for Start.'));
-$('#newSessionBtn').addEventListener('click', () => gameAction('new-session',
-  'Create a new session with a brand-new map? Every territory is redrawn and players wait for Start.'));
 $('#broadcastBtn').addEventListener('click', sendBroadcast);
 $('#broadcastMsg').addEventListener('keydown', e => { if (e.key === 'Enter') sendBroadcast(); });
 $('#joinLink').addEventListener('click', copyJoinAddress);
@@ -2827,6 +3350,9 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) stopPolling();
   else if (state.authed) startPolling();
 });
+
+$('#themePick').addEventListener('change', () => applyTheme($('#themePick').value));
+applyTheme(document.documentElement.dataset.theme);
 
 if (!consumeLoginLink()) checkAuth();
 })();

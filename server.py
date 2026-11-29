@@ -382,7 +382,7 @@ def make_mask(shape, w, h, seed=None, fill=0.62):
 MASK = make_mask(SHAPE, GRID_W, GRID_H, seed=SHAPE_SEED, fill=BLOB_FILL)
 
 
-def _generate_objectives(mask, w, h, count):
+def _generate_objectives(mask, w, h, count, seed=None):
     playable = [i for i, m in enumerate(mask) if m]
     if not playable or count <= 0:
         return []
@@ -394,7 +394,7 @@ def _generate_objectives(mask, w, h, count):
 
     ranked = sorted(playable, key=d2)
     pool = ranked[: max(1, int(len(ranked) * 0.7))]
-    rng = random.Random()
+    rng = random.Random(seed) if seed is not None else random.Random()
     rng.shuffle(pool)
     chosen = []
     for i in pool:
@@ -864,28 +864,36 @@ def make_regions(salt=None):
     return {min(cells): sorted(cells) for cells in regions.values()}
 
 
-REGIONS = make_regions()
-ROOT = {cell: root for root, cells in REGIONS.items() for cell in cells}
-ADJACENT = {root: {ROOT[n] for cell in cells for n in neighbors(cell)
-                   if n in ROOT and ROOT[n] != root} for root, cells in REGIONS.items()}
+def derive_adjacency(regions):
+    """Borders and ferry routes for a partition, against the current mainland.
 
-# Islands never touch the mainland, so they join the war by ferry: the nearest
-# coastal territories become sea-linked neighbours (drawn as dashed routes).
-SEA_LINKS = set()
-for _root, _cells in REGIONS.items():
-    if MAINLAND.intersection(_cells):
-        continue
-    distances = {}
-    for other, other_cells in REGIONS.items():
-        if not MAINLAND.intersection(other_cells):
+    Islands never touch the mainland, so they join the war by ferry: the
+    nearest coastal territories become sea-linked neighbours (drawn as
+    dashed routes).
+    """
+    root = {cell: r for r, cells in regions.items() for cell in cells}
+    adjacent = {r: {root[n] for cell in cells for n in neighbors(cell)
+                    if n in root and root[n] != r} for r, cells in regions.items()}
+    links = set()
+    for r, cells in regions.items():
+        if MAINLAND.intersection(cells):
             continue
-        distances[other] = min(abs(c % GRID_W - o % GRID_W) + abs(c // GRID_W - o // GRID_W)
-                               for c in _cells for o in other_cells)
-    ranked = sorted(distances, key=lambda r: (distances[r], r))
-    for other in ranked[:2 if len(_cells) >= 4 else 1]:
-        SEA_LINKS.add(frozenset((_root, other)))
-        ADJACENT[_root].add(other)
-        ADJACENT[other].add(_root)
+        distances = {}
+        for other, other_cells in regions.items():
+            if not MAINLAND.intersection(other_cells):
+                continue
+            distances[other] = min(abs(c % GRID_W - o % GRID_W) + abs(c // GRID_W - o // GRID_W)
+                                   for c in cells for o in other_cells)
+        ranked = sorted(distances, key=lambda other: (distances[other], other))
+        for other in ranked[:2 if len(cells) >= 4 else 1]:
+            links.add(frozenset((r, other)))
+            adjacent[r].add(other)
+            adjacent[other].add(r)
+    return root, adjacent, links
+
+
+REGIONS = make_regions()
+ROOT, ADJACENT, SEA_LINKS = derive_adjacency(REGIONS)
 
 walls = dict.fromkeys(REGIONS, 0)
 revisions = dict.fromkeys(REGIONS, 0)
@@ -1215,28 +1223,106 @@ def rebuild_map():
     global REGIONS, ROOT, ADJACENT, SEA_LINKS, TIERS, walls, revisions, _map_salt
     _map_salt += 1
     regions = make_regions(_map_salt)
-    root = {cell: r for r, cells in regions.items() for cell in cells}
-    adjacent = {r: {root[n] for cell in cells for n in neighbors(cell)
-                    if n in root and root[n] != r} for r, cells in regions.items()}
-    links = set()
-    for r, cells in regions.items():
-        if MAINLAND.intersection(cells):
-            continue
-        distances = {}
-        for other, other_cells in regions.items():
-            if not MAINLAND.intersection(other_cells):
-                continue
-            distances[other] = min(abs(c % GRID_W - o % GRID_W) + abs(c // GRID_W - o // GRID_W)
-                                   for c in cells for o in other_cells)
-        ranked = sorted(distances, key=lambda t: (distances[t], t))
-        for other in ranked[:2 if len(cells) >= 4 else 1]:
-            links.add(frozenset((r, other)))
-            adjacent[r].add(other)
-            adjacent[other].add(r)
-    REGIONS, ROOT, ADJACENT, SEA_LINKS = regions, root, adjacent, links
+    REGIONS = regions
+    ROOT, ADJACENT, SEA_LINKS = derive_adjacency(regions)
     TIERS = {r: min(3, max(1, (len(cells) + 1) // 2)) for r, cells in regions.items()}
     walls = dict.fromkeys(REGIONS, 0)
     revisions = dict.fromkeys(REGIONS, 0)
+
+
+# ============================== map recipes ==============================
+# The Create session dialog hands the server a recipe; these bounds keep a
+# stray value from producing a board nobody can play (or draw).
+MAP_SHAPES = ("blob", "rectangle", "diamond", "hexagon", "cross")
+MAP_SIDE_RANGE = (8, 40)
+MAP_ISLANDS_RANGE = (0, 12)
+MAP_FILL_RANGE = (0.30, 0.95)
+MAP_OBJECTIVES_RANGE = (0, 12)
+
+
+def map_settings():
+    """The map recipe in play, ready for the dashboard dialog and summary."""
+    return {"shape": SHAPE, "width": GRID_W, "height": GRID_H,
+            "islands": ISLAND_COUNT, "fill": round(BLOB_FILL, 2),
+            "objectives": OBJECTIVE_COUNT, "seed": SHAPE_SEED or ""}
+
+
+def clean_map_settings(raw):
+    """Validate a map recipe from the dashboard; raises ValueError.
+
+    Missing fields fall back to the recipe already in play, so a partial
+    request still redraws a sane board.
+    """
+    if not isinstance(raw, dict):
+        raise ValueError("Map settings must be an object")
+    shape = str(raw.get("shape") or SHAPE).lower()
+    if shape not in MAP_SHAPES:
+        raise ValueError("Shape must be one of " + ", ".join(MAP_SHAPES))
+    seed = raw.get("seed")
+    if seed is not None:
+        seed = str(seed).strip()[:40] or None
+
+    def number(key, label, default, bounds, whole=True):
+        value = raw.get(key, default)
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError(f"{label} must be a number")
+        if whole and int(value) != value:
+            raise ValueError(f"{label} must be a whole number")
+        low, high = bounds
+        if not low <= value <= high:
+            raise ValueError(f"{label} must be between {low} and {high}")
+        return int(value) if whole else round(float(value), 2)
+
+    return {
+        "shape": shape,
+        "width": number("width", "Width", GRID_W, MAP_SIDE_RANGE),
+        "height": number("height", "Height", GRID_H, MAP_SIDE_RANGE),
+        "islands": number("islands", "Islands", ISLAND_COUNT, MAP_ISLANDS_RANGE),
+        "fill": number("fill", "Land fill", round(BLOB_FILL, 2), MAP_FILL_RANGE, whole=False),
+        "objectives": number("objectives", "Objectives", OBJECTIVE_COUNT, MAP_OBJECTIVES_RANGE),
+        "seed": seed,
+    }
+
+
+def configure_map(raw):
+    """Redraw the whole board from a map recipe.
+
+    Every map-derived global is swapped for the new board before play
+    resumes; a failure restores the previous globals, so a bad recipe never
+    leaves the server half-way between two maps.
+    """
+    global GRID_W, GRID_H, SHAPE, SHAPE_SEED, BLOB_FILL, ISLAND_COUNT, OBJECTIVE_COUNT
+    global MASK, COMPONENTS, MAINLAND, OBJECTIVES, OBJECTIVE_SET
+    global REGIONS, ROOT, ADJACENT, SEA_LINKS, TIERS, walls, revisions, tiles, _map_salt
+    settings = clean_map_settings(raw)
+    keys = ("GRID_W", "GRID_H", "SHAPE", "SHAPE_SEED", "BLOB_FILL", "ISLAND_COUNT",
+            "OBJECTIVE_COUNT", "MASK", "COMPONENTS", "MAINLAND", "OBJECTIVES",
+            "OBJECTIVE_SET", "REGIONS", "ROOT", "ADJACENT", "SEA_LINKS", "TIERS",
+            "walls", "revisions", "tiles", "_map_salt")
+    snapshot = {key: globals()[key] for key in keys}
+    try:
+        GRID_W, GRID_H = settings["width"], settings["height"]
+        SHAPE, BLOB_FILL = settings["shape"], settings["fill"]
+        ISLAND_COUNT, OBJECTIVE_COUNT = settings["islands"], settings["objectives"]
+        SHAPE_SEED = settings["seed"]
+        seed = SHAPE_SEED or secrets.token_hex(4)
+        MASK = make_mask(SHAPE, GRID_W, GRID_H, seed=seed, fill=BLOB_FILL)
+        COMPONENTS = mask_components(MASK)
+        if not COMPONENTS:
+            raise ValueError("That recipe leaves no land on the board")
+        MAINLAND = set(COMPONENTS[0])
+        OBJECTIVES = _generate_objectives(MASK, GRID_W, GRID_H, OBJECTIVE_COUNT, seed=seed)
+        OBJECTIVE_SET = frozenset(OBJECTIVES)
+        REGIONS = make_regions()
+        ROOT, ADJACENT, SEA_LINKS = derive_adjacency(REGIONS)
+        TIERS = {r: min(3, max(1, (len(cells) + 1) // 2)) for r, cells in REGIONS.items()}
+        walls = dict.fromkeys(REGIONS, 0)
+        revisions = dict.fromkeys(REGIONS, 0)
+        tiles = [None] * (GRID_W * GRID_H)
+        _map_salt = 0
+    except Exception:
+        globals().update(snapshot)
+        raise
 
 
 def region_tier(root):
@@ -2965,6 +3051,7 @@ class Handler(BaseHTTPRequestHandler):
             "mode": MODE,
             "shape": SHAPE,
             "grid": {"w": GRID_W, "h": GRID_H},
+            "map": map_settings(),
             "playable": playable,
             "claimed": claimed,
             "free": free,
@@ -3341,16 +3428,30 @@ class Handler(BaseHTTPRequestHandler):
         return self.reset_session(new_map=False)
 
     def admin_new_session(self):
-        return self.reset_session(new_map=True)
+        try:
+            body = self.read_json()
+        except ValueError as exc:
+            return self.send_json(400, {"error": str(exc)})
+        settings = body.get("map") if isinstance(body, dict) else None
+        return self.reset_session(new_map=True, settings=settings)
 
-    def reset_session(self, new_map):
-        """Restart the board (same map) or redraw it, then wait in the lobby."""
+    def reset_session(self, new_map, settings=None):
+        """Restart the board (same map) or redraw it, then wait in the lobby.
+
+        A map recipe from the Create session dialog rebuilds the board first;
+        an invalid recipe is refused before any player state changes.
+        """
         global game_id, phase, paused
         with state_lock:
+            if settings:
+                try:
+                    configure_map(settings)
+                except ValueError as exc:
+                    return self.send_json(400, {"error": str(exc)})
+            elif new_map:
+                rebuild_map()
             for p in players.values():
                 clear_order(p)
-            if new_map:
-                rebuild_map()
             for r in REGIONS:
                 set_owner(r, None)
             assign_geography()
@@ -3376,13 +3477,18 @@ class Handler(BaseHTTPRequestHandler):
                 for p in players.values():
                     record_participant(db, p)
             broadcast_map()
-        log_event("admin", "🗺 The game master draws a new map" if new_map
-                  else "🔄 The game master restarts the session")
+        if settings:
+            log_event("admin", f"🗺 The game master draws a new {SHAPE} map ({GRID_W}×{GRID_H})")
+        elif new_map:
+            log_event("admin", "🗺 The game master draws a new map")
+        else:
+            log_event("admin", "🔄 The game master restarts the session")
         broadcast({"type": "clearQuestion"})
         broadcast({"type": "notice",
                    "message": "🗺 New map drawn. Waiting for the game master to start." if new_map
                    else "🔄 Session restarted. Waiting for the game master to start."})
-        return self.send_json(200, {"ok": True, "phase": phase, "map": new_map})
+        return self.send_json(200, {"ok": True, "phase": phase, "map": new_map,
+                                    "settings": map_settings()})
 
     def admin_network(self):
         return self.send_json(200, {"connections": network_snapshot(), "now": time.time()})
