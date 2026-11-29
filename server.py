@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
+# -----------------------------------------------------------------------------
+# ANNEX.cs — territory conquest quiz with an admin dashboard.
+# Copyright (c) 2026 Joseph Then. Licensed under the MIT License — see LICENSE.
+# -----------------------------------------------------------------------------
 """
-Annex.cs — territory conquest quiz with an admin dashboard at /admin.
+ANNEX.cs — territory conquest quiz with an admin dashboard at /admin.
 
 Territories trade for points, not for question difficulty:
   • every territory is dealt a place name and a strategic land value (1.5k–4k)
@@ -8,7 +12,7 @@ Territories trade for points, not for question difficulty:
     it doubles its land value, and sacking someone else's capital pays a bounty
   • questions are drawn from shuffled per-difficulty buckets limited to the
     categories the game master enables, MCQ options are reshuffled per order,
-    and six auto-graded formats are supported
+    and seven auto-graded formats are supported
     (single choice, select all, short answer, fill in the blanks, trace table,
     one-line code, order the steps)
 
@@ -34,7 +38,7 @@ import threading
 import time
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlparse
 
 from classroom import (Classroom, UNFILED_TOPIC, answer_text, blanks_in, code_match,
                        csv_bytes, fold_text, slot_matches, timestamp)
@@ -47,32 +51,42 @@ for _stream in (sys.stdout, sys.stderr):
         pass
 
 # ============================== config ==============================
-PORT = int(os.environ.get("PORT", 80))
+def _env_int(name, default):
+    """Read an integer setting; a malformed value fails loudly at boot."""
+    return int(os.environ.get(name, default))
+
+
+def _env_float(name, default):
+    """Read a float setting; a malformed value fails loudly at boot."""
+    return float(os.environ.get(name, default))
+
+
+PORT = _env_int("PORT", 80)
 HOST = os.environ.get("HOST", "0.0.0.0")
 
-GRID_W = int(os.environ.get("GRID_W", 20))
-GRID_H = int(os.environ.get("GRID_H", 15))
+GRID_W = _env_int("GRID_W", 20)
+GRID_H = _env_int("GRID_H", 15)
 
 SHAPE = os.environ.get("SHAPE", "blob").lower()
 SHAPE_SEED = os.environ.get("SHAPE_SEED")
-BLOB_FILL = float(os.environ.get("BLOB_FILL", 0.55))
+BLOB_FILL = _env_float("BLOB_FILL", 0.55)
 
-ISLAND_COUNT     = int(os.environ.get("ISLAND_COUNT", 2))
-ISLAND_MIN_CELLS = int(os.environ.get("ISLAND_MIN_CELLS", 3))
-ISLAND_MAX_CELLS = int(os.environ.get("ISLAND_MAX_CELLS", 7))
+ISLAND_COUNT     = _env_int("ISLAND_COUNT", 2)
+ISLAND_MIN_CELLS = _env_int("ISLAND_MIN_CELLS", 3)
+ISLAND_MAX_CELLS = _env_int("ISLAND_MAX_CELLS", 7)
 
-QUESTION_TIME_MS     = int(os.environ.get("QUESTION_TIME_MS", 12000))
-FAST_ANSWER_MS       = int(os.environ.get("FAST_ANSWER_MS", 4000))
-OBJECTIVE_COUNT      = int(os.environ.get("OBJECTIVE_COUNT", 4))
-OBJECTIVE_MULTIPLIER = int(os.environ.get("OBJECTIVE_MULTIPLIER", 3))
+QUESTION_TIME_MS     = _env_int("QUESTION_TIME_MS", 12000)
+FAST_ANSWER_MS       = _env_int("FAST_ANSWER_MS", 4000)
+OBJECTIVE_COUNT      = _env_int("OBJECTIVE_COUNT", 4)
+OBJECTIVE_MULTIPLIER = _env_int("OBJECTIVE_MULTIPLIER", 3)
 
-CAPITAL_MULTIPLIER   = int(os.environ.get("CAPITAL_MULTIPLIER", 2))
-CAPITAL_BOUNTY       = int(os.environ.get("CAPITAL_BOUNTY", 5000))
-CAPITAL_SUPPLY       = int(os.environ.get("CAPITAL_SUPPLY", 2))
+CAPITAL_MULTIPLIER   = _env_int("CAPITAL_MULTIPLIER", 2)
+CAPITAL_BOUNTY       = _env_int("CAPITAL_BOUNTY", 5000)
+CAPITAL_SUPPLY       = _env_int("CAPITAL_SUPPLY", 2)
 
-WALL_SCORE           = int(os.environ.get("WALL_SCORE", 100))
+WALL_SCORE           = _env_int("WALL_SCORE", 100)
 
-DEFENSE_BONUS        = int(os.environ.get("DEFENSE_BONUS", 1))
+DEFENSE_BONUS        = _env_int("DEFENSE_BONUS", 1)
 
 ADMIN_TOKEN = os.environ.get("ADMIN_TOKEN")
 ADMIN_TOKEN_GENERATED = not ADMIN_TOKEN
@@ -200,6 +214,20 @@ PHASE_LOCKED = {
     "paused": "The session is paused — wait for the game master to resume it.",
     "stopped": "This session has ended — wait for the game master to start a new one.",
 }
+
+
+def refuse(conn, message):
+    """Tell a client why an action is not allowed; never raises."""
+    conn.send_json({"type": "error", "message": message})
+
+
+def require_running(player):
+    """Guard a player action behind the session clock; True while play is open."""
+    if phase == "running":
+        return True
+    refuse(player.conn, PHASE_LOCKED.get(phase, "The session is not running."))
+    return False
+
 
 started_at = time.time()
 
@@ -514,7 +542,6 @@ def seed_questions():
         return []
     with open(QUESTION_FILE, encoding="utf-8-sig") as source:
         return validate_questions(json.load(source))
-    return None
 
 
 def refresh_bank():
@@ -628,7 +655,7 @@ def served_question(q):
 
 def record_participant(db, p):
     team = p.team if MODE == "team" else None
-    team_name = TEAMS.get(team, {}).get("name", "") if team else ""
+    team_name = team_label(team)
     owner = team if team else p.id
     db.execute("""INSERT INTO participants(game,player,name,joined,score,cells,supply,team,team_name)
         VALUES(?,?,?,?,?,?,?,?,?)""",
@@ -1028,6 +1055,11 @@ def faction_name(fid):
     return player.name if player is not None else "a rival"
 
 
+def team_label(team_id):
+    """Name of a team, or an empty string outside team play."""
+    return TEAMS.get(team_id, {}).get("name", "") if team_id else ""
+
+
 def faction_color(fid):
     if MODE == "team":
         return TEAMS.get(fid, {}).get("color", COLORS[0])
@@ -1296,7 +1328,7 @@ def admin_players_list():
         "capital": NAMES.get(p.capital, "") if p.capital is not None else "",
         "bonus": p.bonus,
         "team": p.team,
-        "teamName": TEAMS.get(p.team, {}).get("name", "") if p.team else "",
+        "teamName": team_label(p.team),
         "seat": p.seat,
         "online": bool(p.online and p.conn is not None),
     } for p in players.values()]
@@ -1669,12 +1701,12 @@ def _drop_reservation(seat_id):
 def reserve_seat(conn, seat_id):
     """Hold a name for this connection while the student reads the prompt."""
     if MODE != "team":
-        conn.send_json({"type": "error", "message": "This session uses individual names."})
+        refuse(conn, "This session uses individual names.")
         return
     with state_lock:
         seat = SEATS.get(seat_id)
         if seat is None:
-            conn.send_json({"type": "error", "message": "That name is no longer on the roster."})
+            refuse(conn, "That name is no longer on the roster.")
             return
         claim = CLAIMS.get(seat_id)
         if claim is not None:
@@ -1683,11 +1715,11 @@ def reserve_seat(conn, seat_id):
                 message = "This name is already in play on another device."
             else:
                 message = "This name is claimed — reconnect from the same browser or ask the host to release it."
-            conn.send_json({"type": "error", "message": message})
+            refuse(conn, message)
             return
         current = RESERVATIONS.get(seat_id)
         if current is not None and current["conn"] is not conn and current["until"] > time.time():
-            conn.send_json({"type": "error", "message": "Someone else is choosing this name right now."})
+            refuse(conn, "Someone else is choosing this name right now.")
             return
         _drop_reservation(seat_id)
         token = secrets.token_hex(8)
@@ -1719,11 +1751,7 @@ def drop_claim(seat_id, reason=None):
     if player is None:
         return None
     conn = player.conn
-    for battle in list(player.orders.values()):
-        close_battle(battle, "interrupted")
-        notify_defenders(battle, "interrupted",
-                         f"{player.name} withdrew — the attack on "
-                         f"{NAMES.get(battle['root'], 'the territory')} is over.")
+    withdraw_orders(player)
     player.online = False
     player.conn = None
     if conn is not None:
@@ -1807,7 +1835,7 @@ def join_team_player(conn, seat_id, token=None):
     with state_lock:
         seat = SEATS.get(seat_id)
         if seat is None:
-            conn.send_json({"type": "error", "message": "Choose a name from the roster."})
+            refuse(conn, "Choose a name from the roster.")
             return None
         claim = CLAIMS.get(seat_id)
         if claim is not None:
@@ -1821,11 +1849,11 @@ def join_team_player(conn, seat_id, token=None):
                 message = "This name is already in play on another device."
             else:
                 message = "That name is claimed on another device — ask the host to release it."
-            conn.send_json({"type": "error", "message": message})
+            refuse(conn, message)
             return None
         reservation = RESERVATIONS.get(seat_id)
         if reservation is not None and reservation["conn"] is not conn and reservation["until"] > time.time():
-            conn.send_json({"type": "error", "message": "Someone else is choosing this name right now."})
+            refuse(conn, "Someone else is choosing this name right now.")
             return None
         pid = str(uuid.uuid4())
         player = Player(pid, seat["name"], faction_color(seat["team"]), conn)
@@ -1883,8 +1911,7 @@ def reclaim_player(conn, token):
             if player is not None:
                 broadcast(build_state(), except_id=player.id)
             return player
-        conn.send_json({"type": "error",
-                        "message": "That saved name is no longer claimed — pick your name from the roster."})
+        refuse(conn, "That saved name is no longer claimed — pick your name from the roster.")
     return None
 
 
@@ -1897,11 +1924,7 @@ def detach_player(conn):
         player = players.get(pid)
         if player is None or player.conn is not conn:
             return
-        for battle in list(player.orders.values()):
-            close_battle(battle, "interrupted")
-            notify_defenders(battle, "interrupted",
-                             f"{player.name} withdrew — the attack on "
-                             f"{NAMES.get(battle['root'], 'the territory')} is over.")
+        withdraw_orders(player)
         conn.player_id = None
         player.conn = None
         player.online = False
@@ -1993,6 +2016,15 @@ def notify_defenders(battle, status, outcome):
         send_battle_over(defender.id, battle, status, outcome)
 
 
+def withdraw_orders(player):
+    """Close every open order a leaving player holds; defenders are told."""
+    for battle in list(player.orders.values()):
+        close_battle(battle, "interrupted")
+        notify_defenders(battle, "interrupted",
+                         f"{player.name} withdrew — the attack on "
+                         f"{NAMES.get(battle['root'], 'the territory')} is over.")
+
+
 def supersede(root, winner_token, outcome):
     """Close every other pending battle on a territory someone just captured."""
     for token, battle in list(BATTLES.items()):
@@ -2003,19 +2035,40 @@ def supersede(root, winner_token, outcome):
         notify_defenders(battle, "superseded", outcome)
 
 
+def battle_payload(kind, battle, q, limit, capital_target):
+    """The question a battle shows, minus the fields only one side receives."""
+    payload = {"type": kind, "order": battle["token"], "tile": battle["root"],
+               "action": battle["action"], "q": q["q"], "format": q["type"],
+               "options": q["options"], "topic": q["topic"],
+               "timeLimitMs": limit, "remainingMs": limit,
+               "capital": capital_target, "value": land_value(battle["root"])}
+    if q.get("table"):
+        payload["table"] = q["table"]
+    return payload
+
+
+def defense_notice(attacker, root):
+    """The urgent line the defending side receives with the question."""
+    place = NAMES.get(root, "your territory")
+    if MODE == "team":
+        return (f"⚔ {attacker.name} of {faction_name(attacker.team)} is attacking "
+                f"{place}! One correct answer from your team repels it — "
+                f"each of you gets one try.")
+    return (f"⚔ {attacker.name} is attacking {place}! Answer correctly first to "
+            f"repel them — or let it go and the timer decides.")
+
+
 def start_order(p, root):
     with state_lock:
-        if phase != "running":
-            p.conn.send_json({"type": "error", "message": PHASE_LOCKED.get(phase, "The session is not running.")})
+        if not require_running(p):
             return
         if (players.get(p.id) is not p or type(root) is not int
                 or root not in targets(p.id)):
-            p.conn.send_json({"type": "error", "message": "Order unavailable. Check the map."})
+            refuse(p.conn, "Order unavailable. Check the map.")
             return
         if p.orders:
-            p.conn.send_json({"type": "error",
-                              "message": "You are already in a battle — finish it "
-                                         "(win, lose, or time-out) before issuing another order."})
+            refuse(p.conn, "You are already in a battle — finish it "
+                           "(win, lose, or time-out) before issuing another order.")
             return
         if not playable_question_count():
             p.conn.send_json({"type": "noQuestions",
@@ -2034,12 +2087,12 @@ def start_order(p, root):
         deadline = time.monotonic() + limit / 1000
         action = "Fortify" if own else "Siege" if capital_target else "Breach" if walls[root] else "Capture"
         previous = tiles[root]
-        defender_team = None if own else previous
-        defender_id = None if own or MODE == "team" else previous
+        defender_team = previous if MODE == "team" and not own else None
+        defender_id = previous if MODE != "team" and not own else None
         battle = {"token": token, "attacker": p.id, "attacker_name": p.name,
                   "attacker_team": p.team if MODE == "team" else None,
                   "defender": defender_id,
-                  "defender_team": defender_team if MODE == "team" else None,
+                  "defender_team": defender_team,
                   "root": root, "action": action,
                   "expected_owner": previous, "q": q, "deadline": deadline,
                   "limit": limit, "status": "pending", "defended": False,
@@ -2054,37 +2107,17 @@ def start_order(p, root):
         BATTLES[token] = battle
         p.orders[token] = battle
         p.state = "answering"
-        payload = {"type": "question", "order": token, "tile": root, "action": action,
-                   "q": q["q"], "format": q["type"], "options": q["options"],
-                   "topic": q["topic"],
-                   "timeLimitMs": limit, "remainingMs": limit, "capital": capital_target,
-                   "value": land_value(root)}
-        if q.get("table"):
-            payload["table"] = q["table"]
-        p.conn.send_json(payload)
+        p.conn.send_json(battle_payload("question", battle, q, limit, capital_target))
         battle["timer"] = threading.Timer(limit / 1000, battle_timeout, (token,))
         battle["timer"].daemon = True
         battle["timer"].start()
         defenders = defender_members(battle)
         if defenders:
-            defense = {"type": "defense", "order": token, "tile": root, "action": action,
-                       "attacker": p.name, "attackerColor": p.color,
-                       "attackerTeam": battle["attacker_team"],
-                       "defenderTeam": battle["defender_team"],
-                       "q": q["q"], "format": q["type"], "options": q["options"],
-                       "topic": q["topic"],
-                       "timeLimitMs": limit, "remainingMs": limit, "capital": capital_target,
-                       "value": land_value(root)}
-            if q.get("table"):
-                defense["table"] = q["table"]
-            if MODE == "team":
-                notice = (f"⚔ {p.name} of {faction_name(p.team)} is attacking "
-                          f"{NAMES.get(root, 'your territory')}! One correct answer from "
-                          f"your team repels it — each of you gets one try.")
-            else:
-                notice = (f"⚔ {p.name} is attacking {NAMES.get(root, 'your territory')}! "
-                          f"Answer correctly first to repel them — or let it go and "
-                          f"the timer decides.")
+            defense = battle_payload("defense", battle, q, limit, capital_target)
+            defense.update(attacker=p.name, attackerColor=p.color,
+                           attackerTeam=battle["attacker_team"],
+                           defenderTeam=battle["defender_team"])
+            notice = defense_notice(p, root)
             for defender in defenders:
                 defender.conn.send_json(defense)
                 defender.conn.send_json({"type": "notice", "urgent": True,
@@ -2133,7 +2166,7 @@ def sync_participants(db, pids):
         if player is None:
             continue
         team = player.team if MODE == "team" else None
-        team_name = TEAMS.get(team, {}).get("name", "") if team else ""
+        team_name = team_label(team)
         db.execute("""UPDATE participants SET score=?, cells=?, supply=?, team=?, team_name=?
             WHERE game=? AND player=?""",
                    (score_of(pid), tile_count_of(faction_of(player)), player.supply,
@@ -2162,28 +2195,26 @@ def record_defense_attempt(p, battle, answer, correct):
 
 def defend(p, token, answer):
     with state_lock:
-        if phase != "running":
-            p.conn.send_json({"type": "error", "message": PHASE_LOCKED.get(phase, "The session is not running.")})
+        if not require_running(p):
             return
         battle = BATTLES.get(token)
         if battle is None or battle["status"] != "pending":
-            p.conn.send_json({"type": "error", "message": "Too late — that battle is already over."})
+            refuse(p.conn, "Too late — that battle is already over.")
             return
         if MODE == "team":
             if p.team is None or battle.get("defender_team") != p.team:
-                p.conn.send_json({"type": "error", "message": "You are not defending that territory."})
+                refuse(p.conn, "You are not defending that territory.")
                 return
             if p.id in battle["attempts"]:
-                p.conn.send_json({"type": "error",
-                                  "message": "You already used your attempt — "
-                                             "a teammate can still repel it."})
+                refuse(p.conn, "You already used your attempt — "
+                               "a teammate can still repel it.")
                 return
         else:
             if battle["defender"] != p.id:
-                p.conn.send_json({"type": "error", "message": "You are not defending that territory."})
+                refuse(p.conn, "You are not defending that territory.")
                 return
             if battle["defended"]:
-                p.conn.send_json({"type": "error", "message": "You already answered this defense."})
+                refuse(p.conn, "You already answered this defense.")
                 return
         q = battle["q"]
         root = battle["root"]
@@ -2267,6 +2298,78 @@ def finish_order(p, token, answer):
         resolve_battle(battle, answer)
 
 
+def _apply_correct_order(attacker, battle, previous, now):
+    """Settle a correct attacking answer on the board.
+
+    Returns the kind of result — "changed", "fortify", "sack", "breach" or
+    "capture" — and the sentence shown to the attacker.
+    """
+    root = battle["root"]
+    fid = faction_of(attacker)
+    if battle["expected_owner"] != previous or not target_still_valid(fid, root):
+        return "changed", "Correct. The target changed during your order. Choose a new target."
+    if previous == fid:
+        attacker.supply -= walls[root] + 1
+        walls[root] += 1
+        revisions[root] += 1
+        return "fortify", f"Fortified to wall level {walls[root]}."
+    owner = capital_owner_faction(root)
+    if owner is not None and owner != fid:
+        # Capitals change hands never — but sacking one pays a bounty.
+        attacker.bonus += CAPITAL_BOUNTY
+        attacker.supply += CAPITAL_SUPPLY
+        if walls[root]:
+            walls[root] -= 1
+            revisions[root] += 1
+        for mate in faction_online(owner):
+            if mate.conn is not None:
+                mate.conn.send_json({"type": "notice", "urgent": True,
+                    "message": f"{attacker.name} sacked your capital for {CAPITAL_BOUNTY} points."})
+        return "sack", (f"Capital sacked! +{CAPITAL_BOUNTY} points and +{CAPITAL_SUPPLY} supply. "
+                        f"{NAMES.get(root, 'The capital')} holds.")
+    if walls[root]:
+        walls[root] -= 1
+        revisions[root] += 1
+        return "breach", "Breach successful. One wall layer removed."
+    set_owner(root, fid)
+    # A faction still without a capital crowns this first capture.
+    if MODE == "team":
+        crowned = fid not in TEAM_CAPITALS
+        TEAM_CAPITALS.setdefault(fid, root)
+    else:
+        crowned = attacker.capital is None
+        if crowned:
+            attacker.capital = root
+    fast = battle["limit"] - (battle["deadline"] - now) * 1000 <= FAST_ANSWER_MS
+    earned = 2 if fast else 1
+    attacker.supply += earned
+    ensure_faction_territory(previous)
+    for mate in faction_online(previous):
+        if mate.conn is not None:
+            mate.conn.send_json({"type": "notice", "urgent": True,
+                "message": f"{attacker.name} captured {NAMES.get(root, 'your territory')}."})
+    prefix = ("Territory captured — capital founded here. +" if crowned
+              else "Territory captured. +")
+    return "capture", f"{prefix}{earned} supply."
+
+
+def _defender_outcome(battle, kind, timed_out):
+    """What the defending side is told once the battle settles."""
+    place = NAMES.get(battle["root"], "your territory")
+    attacker = battle["attacker_name"]
+    if kind == "capture":
+        return f"Too late — {attacker} captured {place}."
+    if kind == "breach":
+        return f"{attacker} breached a wall at {place}."
+    if kind == "sack":
+        return f"{attacker} sacked your capital."
+    if kind == "changed":
+        return f"The battle for {place} is over."
+    if timed_out:
+        return f"The timer ran out — {place} holds, but the answer was revealed."
+    return f"The attack on {place} failed — it is safe."
+
+
 def resolve_battle(battle, answer):
     with state_lock:
         if battle["status"] != "pending":
@@ -2286,63 +2389,27 @@ def resolve_battle(battle, answer):
             notify_defenders(battle, "interrupted",
                              f"The attack on {NAMES.get(root, 'your territory')} is over.")
             return
-        attacker_fid = faction_of(attacker)
         attacker.streak = attacker.streak + 1 if correct else 0
         attacker.orders.pop(token, None)
         if not attacker.orders:
             attacker.state = "idle"
         previous = tiles[root]
-        outcome = "Time expired." if timed_out else "Order failed."
+        kind = None
         if correct:
-            owner = capital_owner_faction(root)
-            if battle["expected_owner"] != previous or not target_still_valid(attacker_fid, root):
-                outcome = "Correct. The target changed during your order. Choose a new target."
-            elif previous == attacker_fid:
-                attacker.supply -= walls[root] + 1
-                walls[root] += 1
-                revisions[root] += 1
-                outcome = f"Fortified to wall level {walls[root]}."
-            elif owner is not None and owner != attacker_fid:
-                # Capitals change hands never — but sacking one pays a bounty.
-                attacker.bonus += CAPITAL_BOUNTY
-                attacker.supply += CAPITAL_SUPPLY
-                if walls[root]:
-                    walls[root] -= 1
-                    revisions[root] += 1
-                outcome = (f"Capital sacked! +{CAPITAL_BOUNTY} points and +{CAPITAL_SUPPLY} supply. "
-                           f"{NAMES.get(root, 'The capital')} holds.")
-                for mate in faction_online(owner):
-                    if mate.conn is not None:
-                        mate.conn.send_json({"type": "notice", "urgent": True,
-                            "message": f"{attacker.name} sacked your capital for {CAPITAL_BOUNTY} points."})
-            elif walls[root]:
-                walls[root] -= 1
-                revisions[root] += 1
-                outcome = "Breach successful. One wall layer removed."
-            else:
-                set_owner(root, attacker_fid)
-                # A faction still without a capital crowns this first capture.
-                if MODE == "team":
-                    crowned = attacker_fid not in TEAM_CAPITALS
-                    TEAM_CAPITALS.setdefault(attacker_fid, root)
-                else:
-                    crowned = attacker.capital is None
-                    if crowned:
-                        attacker.capital = root
-                fast = limit - (deadline - now)*1000 <= FAST_ANSWER_MS
-                earned = 2 if fast else 1
-                attacker.supply += earned
-                outcome = ("Territory captured — capital founded here. +" if crowned
-                           else "Territory captured. +") + f"{earned} supply."
-                ensure_faction_territory(previous)
-                for mate in faction_online(previous):
-                    if mate.conn is not None:
-                        mate.conn.send_json({"type": "notice", "urgent": True,
-                            "message": f"{attacker.name} captured {NAMES.get(root, 'your territory')}."})
-                supersede(root, token, f"{attacker.name} captured {NAMES.get(root, 'the territory')}.")
-        status = "timeout" if timed_out else "correct" if correct else "incorrect"
-        if correct and "target changed" in outcome:
+            kind, outcome = _apply_correct_order(attacker, battle, previous, now)
+            if kind == "capture":
+                supersede(root, token,
+                         f"{attacker.name} captured {NAMES.get(root, 'the territory')}.")
+        else:
+            outcome = "Time expired." if timed_out else "Order failed."
+        if timed_out:
+            status = "timeout"
+        elif not correct:
+            status = "incorrect"
+        elif kind == "changed":
             status = "targetChanged"
+        else:
+            status = "correct"
         close_battle(battle, status)
         solution = answer_text(q, q["answer"])
         with store.transaction() as db:
@@ -2350,26 +2417,12 @@ def resolve_battle(battle, answer):
                        (status, answer_text(q, answer),
                         max(0, min(limit, round(limit-(deadline-now)*1000))),
                         outcome, token))
-            sync_participants(db, participant_ids_for({attacker_fid, previous}))
+            sync_participants(db, participant_ids_for({faction_of(attacker), previous}))
         attacker.conn.send_json({"type": "answerResult", "correct": correct,
                                  "outcome": outcome, "solution": solution,
                                  "explanation": q["explanation"], "tile": root,
                                  "order": token})
-        if correct and "captured" in outcome:
-            over = f"Too late — {attacker.name} captured {NAMES.get(root, 'your territory')}."
-        elif correct and "Breach" in outcome:
-            over = f"{attacker.name} breached a wall at {NAMES.get(root, 'your territory')}."
-        elif correct and "sacked" in outcome:
-            over = f"{attacker.name} sacked your capital."
-        elif "target changed" in outcome:
-            over = f"The battle for {NAMES.get(root, 'your territory')} is over."
-        elif correct:
-            over = f"The attack on {NAMES.get(root, 'your territory')} failed — it is safe."
-        elif timed_out:
-            over = (f"The timer ran out — {NAMES.get(root, 'your territory')} holds, "
-                    f"but the answer was revealed.")
-        else:
-            over = f"The attack on {NAMES.get(root, 'your territory')} failed — it is safe."
+        over = _defender_outcome(battle, kind if correct else None, timed_out)
         notify_defenders(battle, status, over)
         if MODE == "team" and battle.get("defender_team") is not None:
             # Settlement reveals the solution to the whole defending team.
@@ -2381,7 +2434,7 @@ def resolve_battle(battle, answer):
                                      "attemptSpent": mate.id in battle["attempts"],
                                      "outcome": over, "solution": solution,
                                      "explanation": q["explanation"]})
-        log_event("objective" if correct and "Capital" in outcome else
+        log_event("objective" if kind == "sack" else
                   "capture" if correct else "combat", f"{attacker.name}: {outcome}",
                   color=attacker.color)
         broadcast(build_state())
@@ -2390,11 +2443,11 @@ def resolve_battle(battle, answer):
 # ============================== join / leave ==============================
 def join_player(conn, raw_name):
     if MODE == "team":
-        conn.send_json({"type": "error", "message": "Pick your name from the class roster."})
+        refuse(conn, "Pick your name from the class roster.")
         return None
     name = sanitize_name(raw_name)
     if not name:
-        conn.send_json({"type": "error", "message": "Please enter a name."})
+        refuse(conn, "Please enter a name.")
         return None
 
     with state_lock:
@@ -2433,11 +2486,7 @@ def remove_player(conn):
         p = players.pop(pid, None)
         if p is None:
             return
-        for battle in list(p.orders.values()):
-            close_battle(battle, "interrupted")
-            notify_defenders(battle, "interrupted",
-                             f"{p.name} withdrew — the attack on "
-                             f"{NAMES.get(battle['root'], 'your territory')} is over.")
+        withdraw_orders(p)
         # Battles aimed at a defender who left keep running against the land itself.
         for battle in list(BATTLES.values()):
             if battle["status"] == "pending" and battle["defender"] == pid:
@@ -2589,14 +2638,14 @@ def handle_client_message(conn, text):
     try:
         msg = json.loads(text)
     except json.JSONDecodeError:
-        conn.send_json({"type": "error", "message": "Invalid JSON message."})
+        refuse(conn, "Invalid JSON message.")
         return
     if not isinstance(msg, dict) or not isinstance(msg.get("type"), str):
         return
 
     if msg["type"] == "join":
         if conn.player_id:
-            conn.send_json({"type": "error", "message": "Already joined."})
+            refuse(conn, "Already joined.")
             return
         if MODE == "team":
             join_team_player(conn, msg.get("seat"), msg.get("token"))
@@ -2614,7 +2663,7 @@ def handle_client_message(conn, text):
 
     if msg["type"] == "reclaim":
         if conn.player_id:
-            conn.send_json({"type": "error", "message": "Already joined."})
+            refuse(conn, "Already joined.")
             return
         reclaim_player(conn, msg.get("token"))
         return
@@ -2623,7 +2672,7 @@ def handle_client_message(conn, text):
     if p is None:
         hint = ("Pick your name from the class roster first." if MODE == "team"
                 else 'Send {"type":"join","name":"..."} first.')
-        conn.send_json({"type": "error", "message": hint})
+        refuse(conn, hint)
         return
 
     if msg["type"] == "answer":
@@ -2633,7 +2682,7 @@ def handle_client_message(conn, text):
     elif msg["type"] == "defend":
         defend(p, msg.get("order"), msg.get("answer"))
     else:
-        conn.send_json({"type": "error", "message": f"Unknown message type: {msg['type']}"})
+        refuse(conn, f"Unknown message type: {msg['type']}")
 
 
 def ws_loop(conn):
@@ -2778,21 +2827,19 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/api/admin/"):
             if not require_admin(self):
                 return
-            if path == "/api/admin/games":
-                return self.send_json(200, {"games": store.games()})
-            if path in ("/api/admin/report", "/api/admin/export"):
-                return self.admin_report(path.endswith("export"))
-            if path == "/api/admin/events":
-                return self.admin_events()
-            if path == "/api/admin/stats":
-                return self.admin_stats()
-            if path == "/api/admin/network":
-                return self.admin_network()
-            if path == "/api/admin/questions":
-                return self.admin_questions_get()
-            if path == "/api/admin/roster":
-                return self.admin_roster_get()
-            return self.send_json(404, {"error": "Unknown admin route"})
+            admin_get = {
+                "/api/admin/games": self.admin_games,
+                "/api/admin/report": lambda: self.admin_report(exporting=False),
+                "/api/admin/export": lambda: self.admin_report(exporting=True),
+                "/api/admin/events": self.admin_events,
+                "/api/admin/stats": self.admin_stats,
+                "/api/admin/network": self.admin_network,
+                "/api/admin/questions": self.admin_questions_get,
+                "/api/admin/roster": self.admin_roster_get,
+            }.get(path)
+            if admin_get is None:
+                return self.send_json(404, {"error": "Unknown admin route"})
+            return admin_get()
         if path.startswith("/api/"):
             return self.send_json(404, {"error": "Unknown API route"})
         return self.serve_static(path)
@@ -2806,62 +2853,34 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(404, {"error": "Not found"})
         if not require_admin(self):
             return
-        if path == "/api/admin/logout":
-            return self.admin_logout()
-        if path == "/api/admin/players/kick":
-            return self.admin_kick_player()
-        if path == "/api/admin/players/reset-streak":
-            return self.admin_reset_streak()
-        if path == "/api/admin/broadcast":
-            return self.admin_broadcast()
-        if path == "/api/admin/game/start":
-            return self.admin_game_start()
-        if path == "/api/admin/game/pause":
-            return self.admin_pause()
-        if path == "/api/admin/game/resume":
-            return self.admin_resume()
-        if path == "/api/admin/game/stop":
-            return self.admin_game_stop()
-        if path in ("/api/admin/game/restart", "/api/admin/game/reset-board"):
-            return self.admin_restart()
-        if path == "/api/admin/game/new-session":
-            return self.admin_new_session()
-        if path in ("/api/admin/questions/save", "/api/admin/questions/archive"):
-            return self.admin_edit_question(path.endswith("archive"))
-        if path == "/api/admin/questions/topics":
-            return self.admin_question_topics()
-        if path == "/api/admin/games/rename":
-            try:
-                data = self.read_json()
-                if not isinstance(data, dict) or type(data.get("game")) is not int:
-                    raise ValueError("Select a game")
-                label = data.get("label")
-                if not isinstance(label, str) or not 1 <= len(label.strip()) <= 100:
-                    raise ValueError("Enter a class label of 1 to 100 characters")
-                with store.transaction() as db:
-                    changed = db.execute("UPDATE games SET label=? WHERE id=?",(label.strip(),data["game"]))
-                    if not changed.rowcount:
-                        raise ValueError("Game not found")
-            except ValueError as exc:
-                return self.send_json(400, {"error": str(exc)})
-            return self.send_json(200, {"ok": True})
-        if path == "/api/admin/questions/import":
-            return self.admin_questions_import()
-        if path == "/api/admin/questions/reload":
-            return self.admin_questions_reload()
-        if path == "/api/admin/questions/seed":
-            return self.admin_questions_seed()
-        if path == "/api/admin/mode":
-            return self.admin_set_mode()
-        if path == "/api/admin/roster":
-            return self.admin_roster_save()
-        if path == "/api/admin/roster/reroll":
-            return self.admin_roster_reroll()
-        if path == "/api/admin/roster/release":
-            return self.admin_roster_release()
-        if path == "/api/admin/roster/release-all":
-            return self.admin_roster_release_all()
-        return self.send_json(404, {"error": "Unknown admin route"})
+        admin_post = {
+            "/api/admin/logout": self.admin_logout,
+            "/api/admin/players/kick": self.admin_kick_player,
+            "/api/admin/players/reset-streak": self.admin_reset_streak,
+            "/api/admin/broadcast": self.admin_broadcast,
+            "/api/admin/game/start": self.admin_game_start,
+            "/api/admin/game/pause": self.admin_pause,
+            "/api/admin/game/resume": self.admin_resume,
+            "/api/admin/game/stop": self.admin_game_stop,
+            "/api/admin/game/restart": self.admin_restart,
+            "/api/admin/game/reset-board": self.admin_restart,
+            "/api/admin/game/new-session": self.admin_new_session,
+            "/api/admin/questions/save": lambda: self.admin_edit_question(archive=False),
+            "/api/admin/questions/archive": lambda: self.admin_edit_question(archive=True),
+            "/api/admin/questions/topics": self.admin_question_topics,
+            "/api/admin/questions/import": self.admin_questions_import,
+            "/api/admin/questions/reload": self.admin_questions_reload,
+            "/api/admin/questions/seed": self.admin_questions_seed,
+            "/api/admin/games/rename": self.admin_rename_game,
+            "/api/admin/mode": self.admin_set_mode,
+            "/api/admin/roster": self.admin_roster_save,
+            "/api/admin/roster/reroll": self.admin_roster_reroll,
+            "/api/admin/roster/release": self.admin_roster_release,
+            "/api/admin/roster/release-all": self.admin_roster_release_all,
+        }.get(path)
+        if admin_post is None:
+            return self.send_json(404, {"error": "Unknown admin route"})
+        return admin_post()
 
     # ---------- admin handlers ----------
     def admin_login(self):
@@ -2872,7 +2891,6 @@ class Handler(BaseHTTPRequestHandler):
         token = body.get("token") if isinstance(body, dict) else None
         if not isinstance(token, str) or not hmac.compare_digest(token, ADMIN_TOKEN):
             return self.send_json(401, {"error": "Invalid token"})
-        from urllib.parse import quote
         cookie = (f"{ADMIN_COOKIE}={quote(ADMIN_TOKEN, safe='')}; "
                   f"HttpOnly; SameSite=Strict; Path=/; Max-Age=604800")
         return self.send_json_with_cookie(200, {"ok": True}, cookie)
@@ -2880,6 +2898,27 @@ class Handler(BaseHTTPRequestHandler):
     def admin_logout(self):
         cookie = f"{ADMIN_COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0"
         return self.send_json_with_cookie(200, {"ok": True}, cookie)
+
+    def admin_games(self):
+        return self.send_json(200, {"games": store.games()})
+
+    def admin_rename_game(self):
+        """Give a past game a human-readable class label."""
+        try:
+            data = self.read_json()
+            if not isinstance(data, dict) or type(data.get("game")) is not int:
+                raise ValueError("Select a game")
+            label = data.get("label")
+            if not isinstance(label, str) or not 1 <= len(label.strip()) <= 100:
+                raise ValueError("Enter a class label of 1 to 100 characters")
+            with store.transaction() as db:
+                changed = db.execute("UPDATE games SET label=? WHERE id=?",
+                                     (label.strip(), data["game"]))
+                if not changed.rowcount:
+                    raise ValueError("Game not found")
+        except ValueError as exc:
+            return self.send_json(400, {"error": str(exc)})
+        return self.send_json(200, {"ok": True})
 
     def admin_stats(self):
         with state_lock:
@@ -2918,7 +2957,6 @@ class Handler(BaseHTTPRequestHandler):
         })
 
     def admin_events(self):
-        from urllib.parse import parse_qs
         q = parse_qs(urlparse(self.path).query)
         since_str = q.get("since", ["0"])[0]
         try:

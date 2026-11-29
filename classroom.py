@@ -1,4 +1,12 @@
-"""SQLite question bank and classroom game records."""
+# -----------------------------------------------------------------------------
+# ANNEX.cs — classroom records: question bank, answer grading and reports.
+# Copyright (c) 2026 Joseph Then. Licensed under the MIT License — see LICENSE.
+# -----------------------------------------------------------------------------
+"""ANNEX.cs — SQLite question bank, lenient answer grading and classroom reports.
+
+The schema is versioned through PRAGMA user_version; every bump is a forward
+migration, so an existing annex.sqlite3 keeps its bank and its history.
+"""
 import csv
 import io
 import json
@@ -139,6 +147,42 @@ CREATE TABLE IF NOT EXISTS attempts (
 CREATE INDEX IF NOT EXISTS attempts_by_player ON attempts(game,player);
 """
 
+SCHEMA_VERSION = 4
+
+
+def migrate(db, version, seed):
+    """Bring an existing database up to SCHEMA_VERSION, one step per release."""
+    if version < 2:
+        _add_columns(db, "attempts", {"territory_name": "TEXT NOT NULL DEFAULT ''"})
+    if version < 3:
+        # Questions banked before categories existed pick their topic up from
+        # the matching seed question; hand-edited topics stay put.
+        _backfill_topics(db, seed)
+    if version < 4:
+        # Team sessions: a participant belongs to a team and a defense answer
+        # is recorded as an attempt of its own.
+        _add_columns(db, "participants", {"team": "TEXT", "team_name": "TEXT"})
+        _add_columns(db, "attempts", {"role": "TEXT NOT NULL DEFAULT 'attack'",
+                                      "team": "TEXT"})
+
+
+def _add_columns(db, table, columns):
+    """Add each missing column; columns that already exist are left alone."""
+    existing = {row[1] for row in db.execute(f"PRAGMA table_info({table})")}
+    for name, definition in columns.items():
+        if name not in existing:
+            db.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
+
+
+def _backfill_topics(db, seed):
+    """Give pre-category questions the topic of their matching seed question."""
+    try:
+        for q in seed():
+            db.execute("UPDATE question_versions SET topic=? "
+                       "WHERE prompt=? AND trim(topic)=''", (q["topic"], q["q"]))
+    except (OSError, ValueError):
+        pass
+
 
 class Classroom:
     def __init__(self, path):
@@ -156,6 +200,7 @@ class Classroom:
             db.close()
 
     def initialize(self, seed):
+        """Create or upgrade the schema, then open a fresh game row."""
         with self.transaction() as db:
             db.execute("PRAGMA journal_mode=WAL")
             db.executescript(SCHEMA)
@@ -164,35 +209,8 @@ class Classroom:
             if version == 0:
                 for q in seed():
                     self.insert_question(db, q)
-            if version < 2:
-                columns = {row[1] for row in db.execute("PRAGMA table_info(attempts)")}
-                if "territory_name" not in columns:
-                    db.execute("ALTER TABLE attempts ADD COLUMN territory_name TEXT NOT NULL DEFAULT ''")
-            if version < 3:
-                db.execute("""CREATE TABLE IF NOT EXISTS settings (
-                    key TEXT PRIMARY KEY, value TEXT NOT NULL)""")
-                # Questions banked before categories existed pick their topic up
-                # from the matching seed question; hand-edited topics stay put.
-                try:
-                    for q in seed():
-                        db.execute("UPDATE question_versions SET topic=? "
-                                   "WHERE prompt=? AND trim(topic)=''", (q["topic"], q["q"]))
-                except (OSError, ValueError):
-                    pass
-            if version < 4:
-                # Team sessions: a participant belongs to a team and a defense
-                # answer is recorded as an attempt of its own.
-                columns = {row[1] for row in db.execute("PRAGMA table_info(participants)")}
-                if "team" not in columns:
-                    db.execute("ALTER TABLE participants ADD COLUMN team TEXT")
-                if "team_name" not in columns:
-                    db.execute("ALTER TABLE participants ADD COLUMN team_name TEXT")
-                columns = {row[1] for row in db.execute("PRAGMA table_info(attempts)")}
-                if "role" not in columns:
-                    db.execute("ALTER TABLE attempts ADD COLUMN role TEXT NOT NULL DEFAULT 'attack'")
-                if "team" not in columns:
-                    db.execute("ALTER TABLE attempts ADD COLUMN team TEXT")
-            db.execute("PRAGMA user_version=4")
+            migrate(db, version, seed)
+            db.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
             return self.new_game(db)
 
     def setting(self, key, default=None):
