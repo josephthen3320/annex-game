@@ -304,6 +304,60 @@ class Classroom:
                 WHERE a.game=? GROUP BY q.id ORDER BY accuracy_pct,q.prompt""",(game,))
             return columns, result, [dict(r) for r in items]
 
+    def player_recap(self, game, player):
+        """One student's side of the session: topics, timing, best capture, misses.
+
+        Answers and explanations are part of the payload, so callers must only
+        fetch a recap once the session has stopped.
+        """
+        with self.transaction() as db:
+            db.execute("BEGIN")
+            if not db.execute("SELECT 1 FROM games WHERE id=?", (game,)).fetchone():
+                raise LookupError("Game not found")
+            counts = """count(a.id) AS issued,
+                count(CASE WHEN a.status='correct' THEN 1 END) AS correct,
+                count(CASE WHEN a.status IN ('incorrect','timeout') THEN 1 END) AS missed,
+                round(100.0 * count(CASE WHEN a.status='correct' THEN 1 END) /
+                    nullif(count(CASE WHEN a.status IN ('correct','incorrect') THEN 1 END),0),1) AS accuracy_pct,
+                round(avg(CASE WHEN a.status IN ('correct','incorrect') THEN a.elapsed_ms END)) AS mean_answer_ms"""
+            totals = db.execute(f"""SELECT {counts} FROM attempts a
+                WHERE a.game=? AND a.player=?""", (game, player)).fetchone()
+            topics = db.execute(f"""SELECT q.topic AS topic,{counts}
+                FROM attempts a JOIN question_versions q ON q.id=a.version
+                WHERE a.game=? AND a.player=?
+                GROUP BY q.topic ORDER BY q.topic""", (game, player)).fetchall()
+            # The attempt row records the territory's tier but not its land
+            # value, so the highest-tier capture is the closest measure of "best".
+            best = db.execute("""SELECT a.territory_name, a.territory_tier
+                FROM attempts a
+                WHERE a.game=? AND a.player=? AND a.status='correct' AND a.action='Capture'
+                ORDER BY a.territory_tier DESC, a.started ASC LIMIT 1""",
+                (game, player)).fetchone()
+            missed = db.execute("""SELECT q.prompt,q.topic,q.format,q.options,q.answer,
+                    q.explanation,a.action,a.role,a.territory_name,a.territory_tier,
+                    a.status,a.outcome,a.response
+                FROM attempts a JOIN question_versions q ON q.id=a.version
+                WHERE a.game=? AND a.player=? AND a.status IN ('incorrect','timeout')
+                ORDER BY a.started,a.id""", (game, player))
+            misses = []
+            for row in missed:
+                q = {"type": row["format"], "options": json.loads(row["options"] or "[]")}
+                misses.append({
+                    "prompt": row["prompt"],
+                    "topic": row["topic"] or UNFILED_TOPIC,
+                    "explanation": row["explanation"] or "",
+                    "action": row["action"],
+                    "role": row["role"],
+                    "territory": row["territory_name"] or "",
+                    "tier": row["territory_tier"],
+                    "status": row["status"],
+                    "outcome": row["outcome"] or "",
+                    "response": row["response"] or "",
+                    "answer": answer_text(q, json.loads(row["answer"])),
+                })
+        return {"totals": dict(totals), "topics": [dict(r) for r in topics],
+                "best": dict(best) if best is not None else None, "missed": misses}
+
     def role_report(self, game):
         """Answers split by role and team so a defense race is visible."""
         with self.transaction() as db:

@@ -518,6 +518,27 @@
   .trend summary { font-size: 11px; color: var(--muted); }
   #trendChart { display: block; width: 100%; height: auto; margin-top: 6px; background: var(--chart-bg); border: 1px solid var(--line); border-radius: 8px; }
 
+  /* Final results, personal half: the student's own recap, filled when the
+     server answers the request sent after Stop. */
+  .recap { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+  .recap-title { margin: 0 0 6px; font: 600 10px Consolas, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .recap-line, .recap-empty { margin: 0 0 6px; font-size: 12px; color: var(--text); }
+  .recap-empty { color: var(--muted); }
+  .recap-best { margin: 0 0 8px; font-size: 12px; color: var(--gold); }
+  .recap-topic { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 11px; }
+  .recap-name { flex: 0 0 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+  .recap-bar { flex: 1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .recap-bar i { display: block; height: 100%; background: var(--accent); }
+  .recap-count { flex: 0 0 auto; font: 600 10px Consolas, monospace; color: var(--muted); }
+  .recap-missed { margin-top: 8px; font-size: 12px; color: var(--text); }
+  .recap-missed summary { color: var(--muted); }
+  .recap-missed ol { margin: 6px 0 0; padding-left: 16px; display: grid; gap: 8px; }
+  .recap-missed li { line-height: 1.35; }
+  .recap-missed li > span { display: block; }
+  .miss-meta { font-size: 10px; color: var(--muted); }
+  .miss-answer { color: var(--accent); }
+  .miss-explain { color: var(--muted); font-style: italic; }
+
   #question { line-height: 1.45; }
   .order-button { border: 0; border-radius: 6px; padding: 9px 12px; background: var(--accent); color: var(--accent-ink); font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
   #question input[type=text] { background: var(--bg); border: 1px solid var(--line); color: var(--text); font: inherit; padding: 8px; border-radius: 6px; width: 100%; }
@@ -730,6 +751,7 @@
               <svg id="trendChart" viewBox="0 0 300 118" role="img" aria-label="Points over time"></svg>
             </details>
           </div>
+          <div id="recap" class="recap" hidden aria-label="Lesson recap"></div>
         </section>
       </div>
     </div>
@@ -784,6 +806,7 @@
   let myTeam = null;
   let reservedSeat = null;
   let pendingReclaim = false;
+  let recapRequested = false;
   const defenseMeta = new Map();
 
   /* A claimed seat is remembered per browser so a reload or a dropped socket
@@ -845,6 +868,9 @@
       tiles = [];
       players = [];
       scoreHistory = [];
+      recapRequested = false;
+      $('#recap').hidden = true;
+      $('#recap').replaceChildren();
       playerMeta.clear();
       paintTiles();
       renderLeaderboard();
@@ -972,6 +998,10 @@
         applyState(msg);
         break;
 
+      case 'recap':
+        renderRecap(msg);
+        break;
+
       case 'reserved':
         reservedSeat = msg.seat;
         showConfirm(msg);
@@ -1034,6 +1064,7 @@
             forgetSoloToken();
           }
         }
+        if (msg.code === 'recapUnavailable') recapRequested = false;  // allow a retry
         if (pending) resetPanel();
         else if (currentBattleDefense && currentBattle) {
           /* The battle closed while we were typing (repelled, timed out,
@@ -1467,6 +1498,7 @@
     renderLeaderboard();
     /* Opening waits for the fresh rows so the panel can scroll to them. */
     if (stopped !== wasFinal) setStandingsOpen(stopped);
+    maybeRequestRecap(stopped);
     renderBattles();
     if (lost.length) territoryLost(lost);
   }
@@ -1856,6 +1888,114 @@
       dot.setAttribute('r', '2.2');
       dot.setAttribute('fill', info.color);
       svg.append(dot);
+    }
+  }
+
+  /* ---------------- lesson recap ---------------- */
+  /* After Stop the server hands this browser its own results; asking over the
+     socket keeps the identity server-side, and answers stay hidden until then. */
+  function maybeRequestRecap(stopped) {
+    if (!stopped) {
+      recapRequested = false;
+      const box = $('#recap');
+      box.hidden = true;
+      box.replaceChildren();
+      return;
+    }
+    if (!myId || recapRequested) return;
+    recapRequested = true;
+    send({type: 'recap'});
+  }
+
+  function renderRecap(msg) {
+    const box = $('#recap');
+    const totals = msg.totals || {};
+    box.replaceChildren();
+    box.hidden = false;
+    const title = document.createElement('h3');
+    title.className = 'recap-title';
+    title.textContent = 'Your lesson';
+    box.appendChild(title);
+    if (!totals.issued) {
+      const empty = document.createElement('p');
+      empty.className = 'recap-empty';
+      empty.textContent = 'No questions answered this session.';
+      box.appendChild(empty);
+      return;
+    }
+    const line = document.createElement('p');
+    line.className = 'recap-line';
+    const parts = [
+      totals.issued + (totals.issued === 1 ? ' question' : ' questions'),
+      totals.correct + ' correct' +
+        (totals.accuracy_pct == null ? '' : ' (' + totals.accuracy_pct + '%)'),
+    ];
+    if (totals.mean_answer_ms != null) {
+      parts.push('average ' + (totals.mean_answer_ms / 1000).toFixed(1) + ' s');
+    }
+    line.textContent = parts.join(' · ');
+    box.appendChild(line);
+    if (msg.best) {
+      const best = document.createElement('p');
+      best.className = 'recap-best';
+      const tier = TIER_NAMES[msg.best.territory_tier];
+      best.textContent = 'Best capture: ' + (msg.best.territory_name || 'a territory') +
+        (tier ? ' (tier ' + tier + ')' : '');
+      box.appendChild(best);
+    }
+    for (const topic of msg.topics || []) {
+      const row = document.createElement('div');
+      row.className = 'recap-topic';
+      const name = document.createElement('span');
+      name.className = 'recap-name';
+      name.textContent = topic.topic || 'Uncategorised';
+      const bar = document.createElement('span');
+      bar.className = 'recap-bar';
+      const fill = document.createElement('i');
+      fill.style.width = Math.max(0, Math.min(100, topic.accuracy_pct || 0)) + '%';
+      bar.appendChild(fill);
+      const count = document.createElement('span');
+      count.className = 'recap-count';
+      count.textContent = topic.correct + '/' + topic.issued;
+      row.append(name, bar, count);
+      box.appendChild(row);
+    }
+    if (msg.missed && msg.missed.length) {
+      const details = document.createElement('details');
+      details.className = 'recap-missed';
+      const summary = document.createElement('summary');
+      summary.textContent = 'Questions you missed (' + msg.missed.length + ')';
+      details.appendChild(summary);
+      const list = document.createElement('ol');
+      for (const miss of msg.missed) {
+        const item = document.createElement('li');
+        const asked = document.createElement('span');
+        asked.textContent = miss.prompt;
+        item.appendChild(asked);
+        const meta = document.createElement('span');
+        meta.className = 'miss-meta';
+        const tags = [miss.topic, miss.territory,
+                      miss.role === 'defense' ? 'defense' : miss.action];
+        if (miss.status === 'timeout') tags.push('time up');
+        meta.textContent = tags.filter(Boolean).join(' · ');
+        item.appendChild(meta);
+        const yours = document.createElement('span');
+        yours.textContent = 'You: ' + (miss.response || 'no answer');
+        item.appendChild(yours);
+        const answer = document.createElement('span');
+        answer.className = 'miss-answer';
+        answer.textContent = 'Answer: ' + miss.answer;
+        item.appendChild(answer);
+        if (miss.explanation) {
+          const why = document.createElement('span');
+          why.className = 'miss-explain';
+          why.textContent = miss.explanation;
+          item.appendChild(why);
+        }
+        list.appendChild(item);
+      }
+      details.appendChild(list);
+      box.appendChild(details);
     }
   }
 

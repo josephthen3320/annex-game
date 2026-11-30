@@ -53,6 +53,13 @@ experience is trustworthy.
   with the message team mode already uses.
 - `DISCONNECT_GRACE_SEC` (default 120) — how long an individual player's land is held while they are
   offline before the player is retired and the land freed.
+- `tools/check_clients.py` — a zero-dependency static check for both single-file clients: HTML tag
+  balance, CSS brace depth and `node --check` on every inline script (that step is skipped when Node
+  is not installed).
+- **Student recap** — after Stop, each student gets a personal lesson review in the final standings
+  panel: accuracy by topic, mean answer time, best capture, and every missed question with the
+  accepted answer and its explanation. Requested over the existing socket, so answers stay hidden
+  until the session ends and no new HTTP route or token exists.
 
 ### Changed
 

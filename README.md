@@ -23,6 +23,8 @@ when everybody is in.
 - **Two modes** — free-for-all *individual* play, or *team* play with a class roster and fixed seats.
 - **Admin dashboard** at `/admin` — session clock, live event log, broadcasts, question bank editor,
   category filter, roster management, class reports and CSV export.
+- **End-of-lesson recap** — after Stop, each student sees their own accuracy by topic, mean answer
+  time, best capture, and the questions they missed with the correct answer and its explanation.
 - **Persistent question bank** in SQLite with versioned, non-destructive edits.
 - **Seven self-grading question formats**, including fill-in-the-blanks, trace tables and one-line code.
 
@@ -294,6 +296,15 @@ Everything is set through environment variables; the defaults suit a projected c
 - The admin token is compared with `hmac.compare_digest` against a cookie or an `X-Admin-Token`
   header. The one-click login link carries the token in the URL fragment so it never reaches the
   request log.
+
+---
+
+## Checks
+
+`python tools/check_clients.py` statically checks both single-file clients with no dependencies: HTML
+tag balance, CSS brace depth and `node --check` on every inline script (that step is skipped with a
+note when Node is not installed). It exits non-zero when anything is wrong, so it fits a pre-commit
+hook or a quick pass after editing either client.
 
 ---
 

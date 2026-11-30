@@ -2804,6 +2804,27 @@ def recv_frame(rfile):
     return opcode, payload, fin
 
 
+def send_recap(conn, p):
+    """After Stop, hand a student their own lesson recap.
+
+    The socket already identifies the student, so no token travels; answers and
+    explanations are withheld until the session is over.
+    """
+    if phase != "stopped" or game_id is None:
+        conn.send_json({"type": "notice",
+                        "message": "Your lesson recap appears when the session ends."})
+        return
+    try:
+        recap = store.player_recap(game_id, p.id)
+    except Exception as exc:  # a report hiccup must not drop the socket
+        log_event("info", f"Recap unavailable for {p.name}: {exc}", color=p.color)
+        conn.send_json({"type": "error", "code": "recapUnavailable",
+                        "message": "The recap is unavailable — the report database "
+                                   "did not answer."})
+        return
+    conn.send_json({"type": "recap", "game": game_id, "name": p.name, **recap})
+
+
 def handle_client_message(conn, text):
     try:
         msg = json.loads(text)
@@ -2851,6 +2872,8 @@ def handle_client_message(conn, text):
         start_order(p, msg.get("tile"))
     elif msg["type"] == "defend":
         defend(p, msg.get("order"), msg.get("answer"))
+    elif msg["type"] == "recap":
+        send_recap(conn, p)
     else:
         refuse(conn, f"Unknown message type: {msg['type']}")
 

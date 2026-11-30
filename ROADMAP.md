@@ -15,9 +15,9 @@ A short review of the code as it is today, so the phases below make sense.
 | File | Lines | Role |
 | --- | --- | --- |
 | `server.py` | ~3.6k | Config, map generation, rules, battles, roster, hand-rolled WebSocket + HTTP |
-| `classroom.py` | ~320 | SQLite schema/migrations, lenient grading, reports |
+| `classroom.py` | ~370 | SQLite schema/migrations, lenient grading, reports |
 | `admin.html` | ~3.4k | Game master console (dashboard, questions, results, players/teams overlays) |
-| `index.html` | ~2.5k | Student client (map, orders, defense races, standings) |
+| `index.html` | ~2.7k | Student client (map, orders, defense races, standings, recap) |
 | `questions.json` | 84 questions | 7 topics: Programming, Databases, Computer architecture, Networking, Data structures, Number systems, Search and sort |
 
 **What is already strong**
@@ -43,7 +43,7 @@ A short review of the code as it is today, so the phases below make sense.
    loses the board (risk 3).
 2. **No automated tests.** Grading for seven formats, map generation invariants,
    `clean_map_settings` and the CSV guard are all untested. Verification so far
-   is manual/browser passes plus a throwaway static checker.
+   is manual/browser passes plus the static client checker in `tools/`.
 3. **Live state is memory-only.** Documented and deliberate, but a server restart
    mid-lesson loses board, claims, phase and score history; only the bank, roster
    and settings survive.
@@ -56,8 +56,8 @@ A short review of the code as it is today, so the phases below make sense.
 6. **Authoring gaps.** No duplicate detection, no question CSV round-trip, no
    images/diagrams in prompts, and `code` questions are one line only.
 7. **Reports stop at one game.** Strong per-game tables (students, per-question
-   accuracy, attack/defense split), but no term-long view and no personal topic
-   breakdown for the student after the session ends.
+   accuracy, attack/defense split), and the student recap now gives each student
+   their own topic breakdown after the session — but there is still no term-long view.
 8. **Accessibility / projection.** Ownership is colour-only (a deliberate
    convention), tier text is ~7 px at projector distance, and focus states on
    map tiles have not been audited.
@@ -85,7 +85,7 @@ already shows the pattern. Pair with the item above.
 `DISCONNECT_GRACE_SEC` (120 s) and a sweeper that retires expired players; verified with 13
 scripted WebSocket checks.*
 
-### 3. Commit the client checker as `tools/check_clients.py` — **S / medium**
+### 3. Commit the client checker as `tools/check_clients.py` — **S / medium** — **done**
 The ad-hoc checker used during development (HTML tag balance, CSS brace depth,
 `node --check` per inline script) is genuinely useful for two single-file clients.
 Add it under `tools/` with a one-line usage note in the README.
@@ -137,11 +137,18 @@ shows a round summary, then resumes. Score history is already sampled
 A compact card beside "Attacks in progress": who answered what, correct/wrong,
 elapsed time. `attempts` rows already carry all of it; the admin polls anyway.
 
-### 4. Student recap and personal history — **M / high**
+### 4. Student recap and personal history — **M / high** — **done**
 After Stop, the client already shows the podium and trend. Add a personal panel:
 per-topic accuracy, mean answer time, best capture, the questions you missed
 (with explanations). `Classroom.report()` already assembles the underlying data;
-it needs a player-scoped payload and a small API route.
+it needs a player-scoped payload. Shipped without a new HTTP route: the client
+asks over its existing socket and the server answers only once the session has
+stopped, so answers cannot leak mid-lesson.
+
+*Shipped under `[Unreleased]` in `CHANGELOG.md`: `Classroom.player_recap()` plus a
+`recap` WebSocket message, rendered in the final standings panel; verified with 8
+scripted checks (refused in the lobby and while running, aggregates, spectator
+refusal).*
 
 ### 5. Question-quality flags — **S–M / medium**
 In Class results, flag questions with < 40 % accuracy (or > 95 % with a small
@@ -263,9 +270,9 @@ unless the project explicitly changes course:
 If only a weekend is available:
 
 1. ~~Phase 1.1 + 1.2~~ — done: individual-mode reconnection and the grace period.
-2. Phase 1.3 — commit the client checker.
-3. Phase 2.4 — student recap (the highest visible payoff per line of code).
+2. ~~Phase 1.3~~ — done: `tools/check_clients.py`, noted in the README.
+3. ~~Phase 2.4~~ — done: socket-scoped student recap.
 
-The natural sequence after that is Phase 1.4–1.6 (tests, smoke test, connection
-hygiene) before any Phase 3 gameplay work, because every gameplay feature added
-before tests exist raises the cost of the first regression.
+With the weekend list done, the next block is Phase 1.4–1.6 (tests, smoke test,
+connection hygiene) before any Phase 3 gameplay work, because every gameplay
+feature added before tests exist raises the cost of the first regression.
