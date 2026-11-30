@@ -142,7 +142,7 @@ Answers are graded automatically:
 | `multi` | `answer`: list of correct option indices | Set equality |
 | `text` | `answer`: accepted string | Case- and whitespace-insensitive |
 | `fill` | `"q"` with `[1]`, `[2]` … markers; `answer`: one entry per blank, each a string or a list of accepted spellings | Every blank must match one accepted spelling |
-| `trace` | `table`: `{columns, rows}`; empty cells are the blanks, in reading order; `answer`: one entry per blank | Every blank must match |
+| `trace` | `table`: `{columns, rows}`; `null` (or blank) cells are the blanks, asked in reading order; `answer`: one entry per blank, each a string or a list of accepted spellings | Every blank must match one accepted spelling |
 | `code` | `answer`: one or more accepted lines | Layout-insensitive; quotes, spacing and a trailing `;` do not decide the mark |
 | `order` | `options` in the correct order; `answer` is derived | Exact sequence |
 
@@ -189,6 +189,55 @@ re-imported or replaced from the dashboard at any time. A minimal bank:
 Questions are validated on import: look-alike mistakes (a `choice` answer pointing past the end of
 `options`, a fill answer whose count does not match the `[n]` markers, a trace table with the wrong
 number of empty cells) are rejected with a message naming the offending question.
+
+### Trace-table questions in detail
+
+A `trace` question hands the player a table with a few cells missing and asks them to type those
+cells in order — the classic pen-and-paper trace exercise, marked automatically. Two extra fields
+carry the grid:
+
+- `table.columns` — the headings: a non-empty array of non-empty strings.
+- `table.rows` — the body: a non-empty array of rows; every row has exactly one cell per column.
+- A cell is a **blank** when it is `null` (or an empty/whitespace-only string). Blank cells become
+  the boxes the player types into; every other cell is fixed context, displayed but never edited.
+- `answer` — one entry per blank, in **reading order**: left to right, then row by row. Each entry
+  is one accepted string or an array of alternative spellings. Import fails when the count does not
+  match, e.g. *"4 empty cells but 3 answers"*.
+
+Blank matching follows the `fill` rules: repeated whitespace is ignored, a trailing `;` is optional
+and `'`/`"` are interchangeable. **Capitalisation still counts**, so list every spelling the class
+may reasonably type:
+
+```json
+{
+  "type": "trace",
+  "tier": 3,
+  "topic": "Programming",
+  "q": "Trace the accumulator loop and complete the table.",
+  "table": {
+    "columns": ["i", "i < 4?", "total"],
+    "rows": [
+      [1, "yes", null],
+      [2, "yes", null],
+      [3, "yes", null],
+      [4, "no", null]
+    ]
+  },
+  "answer": ["1", "3", "6", "6"],
+  "explanation": "The body runs for i = 1, 2 and 3, adding 1, then 2, then 3 to total; when i becomes 4 the test fails and total stays 6."
+}
+```
+
+That question has four blanks — the `total` column, top to bottom — and four answers in the same
+order. Cells may be JSON numbers or strings; both are shown as text, so `1` and `"1"` look the same
+to the player. Where a blank needs alternatives, use the array form: `["segment", "TCP segment"]`
+accepts either spelling.
+
+The table travels with the question: it is stored in SQLite alongside the answer key, survives
+restarts and dashboard edits, and databases created before this column get their tables back from
+the seed bank on first start. In the dashboard editor, pick **Trace table**, paste the
+`{columns, rows}` JSON into the table box, then fill one answer line per blank — alternatives on one
+line separated by `|`, e.g. `segment | TCP segment`.
 
 ---
 
@@ -320,7 +369,9 @@ the server reaps it while the client that keeps answering pings stays connected,
 socket disappears from the admin network panel. Unit tests also cover the watchdog itself — silence
 accounting, socket shutdown, and selective eviction. `tests/test_security.py` pins the `Origin` parser
 and the token bucket, and the smoke test proves a mismatched `Origin` gets 403 on both the upgrade and
-the admin API while a join flood ends in the rate-limit notice.
+the admin API while a join flood ends in the rate-limit notice. `tests/test_bank.py` proves the seed
+bank reaches SQLite with every trace table intact, that a pre-table database regains its tables on
+migration, and that each shipped trace sample declares exactly one accepted answer per blank.
 
 `python tools/check_clients.py` statically checks both single-file clients with no dependencies: HTML
 tag balance, CSS brace depth and `node --check` on every inline script (that step is skipped with a

@@ -119,6 +119,7 @@ CREATE TABLE IF NOT EXISTS question_versions (
     id INTEGER PRIMARY KEY, question_id TEXT NOT NULL, revision INTEGER NOT NULL,
     active INTEGER NOT NULL, prompt TEXT NOT NULL, format TEXT NOT NULL, tier INTEGER NOT NULL,
     topic TEXT NOT NULL, options TEXT NOT NULL, answer TEXT NOT NULL, explanation TEXT NOT NULL,
+    table_json TEXT,
     UNIQUE(question_id, revision)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS current_question ON question_versions(question_id) WHERE active=1;
@@ -147,7 +148,7 @@ CREATE TABLE IF NOT EXISTS attempts (
 CREATE INDEX IF NOT EXISTS attempts_by_player ON attempts(game,player);
 """
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 
 def migrate(db, version, seed):
@@ -164,6 +165,12 @@ def migrate(db, version, seed):
         _add_columns(db, "participants", {"team": "TEXT", "team_name": "TEXT"})
         _add_columns(db, "attempts", {"role": "TEXT NOT NULL DEFAULT 'attack'",
                                       "team": "TEXT"})
+    if version < 5:
+        # Trace questions kept their table only in questions.json, so players
+        # were dealt an empty grid. Store the table with the question and give
+        # banked trace questions their table back from the seed file.
+        _add_columns(db, "question_versions", {"table_json": "TEXT"})
+        _backfill_tables(db, seed)
 
 
 def _add_columns(db, table, columns):
@@ -180,6 +187,19 @@ def _backfill_topics(db, seed):
         for q in seed():
             db.execute("UPDATE question_versions SET topic=? "
                        "WHERE prompt=? AND trim(topic)=''", (q["topic"], q["q"]))
+    except (OSError, ValueError):
+        pass
+
+
+def _backfill_tables(db, seed):
+    """Give banked trace questions the table of their matching seed question."""
+    try:
+        for q in seed():
+            if not q.get("table"):
+                continue
+            db.execute("UPDATE question_versions SET table_json=? "
+                       "WHERE prompt=? AND (table_json IS NULL OR trim(table_json)='')",
+                       (json.dumps(q["table"]), q["q"]))
     except (OSError, ValueError):
         pass
 
@@ -230,12 +250,14 @@ class Classroom:
         return db.execute("INSERT INTO games(started) VALUES(?)", (now,)).lastrowid
 
     def insert_question(self, db, q, question_id=None, revision=1):
+        table = json.dumps(q.get("table")) if q.get("table") else None
         return db.execute("""INSERT INTO question_versions
-            (question_id, revision, active, prompt, format, tier, topic, options, answer, explanation)
-            VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?)""",
+            (question_id, revision, active, prompt, format, tier, topic, options, answer,
+             explanation, table_json)
+            VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (question_id or uuid.uuid4().hex, revision, q["q"], q["type"], q["tier"],
              q.get("topic") or UNFILED_TOPIC, json.dumps(q["options"]), json.dumps(q["answer"]),
-             q["explanation"])).lastrowid
+             q["explanation"], table)).lastrowid
 
     def change_question(self, q, version=None):
         with self.transaction() as db:
@@ -255,7 +277,9 @@ class Classroom:
             rows = db.execute("SELECT * FROM question_versions WHERE active=1 ORDER BY prompt,id")
             return [dict(id=r["id"], q=r["prompt"], type=r["format"], tier=r["tier"],
                          topic=r["topic"] or UNFILED_TOPIC, options=json.loads(r["options"]),
-                         answer=json.loads(r["answer"]), explanation=r["explanation"]) for r in rows]
+                         answer=json.loads(r["answer"]), explanation=r["explanation"],
+                         table=json.loads(r["table_json"]) if r["table_json"] else None)
+                    for r in rows]
 
     def games(self):
         with self.transaction() as db:

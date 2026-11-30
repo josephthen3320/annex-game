@@ -16,10 +16,10 @@ A short review of the code as it is today, so the phases below make sense.
 | --- | --- | --- |
 | `server.py` | ~3.8k | Config, map generation, rules, battles, roster, hand-rolled WebSocket + HTTP |
 | `classroom.py` | ~370 | SQLite schema/migrations, lenient grading, reports |
-| `tests/` | ~1.1k | unittest suite: grading, question validation, map invariants, connections, security |
+| `tests/` | ~1.2k | unittest suite: grading, question validation, question bank, map invariants, connections, security |
 | `admin.html` | ~3.4k | Game master console (dashboard, questions, results, players/teams overlays) |
 | `index.html` | ~2.7k | Student client (map, orders, defense races, standings, recap) |
-| `questions.json` | 84 questions | 7 topics: Programming, Databases, Computer architecture, Networking, Data structures, Number systems, Search and sort |
+| `questions.json` | 89 questions | 7 topics: Programming, Databases, Computer architecture, Networking, Data structures, Number systems, Search and sort; nine trace tables |
 
 **What is already strong**
 

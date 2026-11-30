@@ -105,6 +105,23 @@
     "explanation": "Eight bits give 11111111, which is 255."
   },
   {
+    "type": "trace",
+    "tier": 2,
+    "topic": "Number systems",
+    "q": "Trace the repeated division that converts denary 13 into binary. The remainders, read from the bottom up, give the binary digits.",
+    "table": {
+      "columns": ["Division", "Quotient", "Remainder"],
+      "rows": [
+        ["13 ÷ 2", "6", "1"],
+        ["6 ÷ 2", "3", null],
+        ["3 ÷ 2", "1", null],
+        ["1 ÷ 2", "0", null]
+      ]
+    },
+    "answer": [["0"], ["1"], ["1"]],
+    "explanation": "13 ÷ 2 = 6 remainder 1, 6 ÷ 2 = 3 remainder 0, 3 ÷ 2 = 1 remainder 1 and 1 ÷ 2 = 0 remainder 1; read bottom to top, the remainders give 1101."
+  },
+  {
     "type": "choice",
     "tier": 1,
     "topic": "Computer architecture",
@@ -225,6 +242,22 @@
     "explanation": "The control unit decodes instructions and signals the other components."
   },
   {
+    "type": "trace",
+    "tier": 2,
+    "topic": "Computer architecture",
+    "q": "Trace these three instructions and complete the table.\nLOAD R1, 5\nADD R1, 3\nSTORE R1, [20]",
+    "table": {
+      "columns": ["Instruction", "R1 after", "Memory[20] after"],
+      "rows": [
+        ["LOAD R1, 5", null, "unchanged"],
+        ["ADD R1, 3", null, "unchanged"],
+        ["STORE R1, [20]", "8", null]
+      ]
+    },
+    "answer": [["5"], ["8"], ["8"]],
+    "explanation": "LOAD copies 5 into R1, ADD replaces it with 8, and STORE writes a copy to memory without changing the register."
+  },
+  {
     "type": "choice",
     "tier": 1,
     "topic": "Networking",
@@ -336,6 +369,23 @@
     "explanation": "A WAN links networks over long distances between locations."
   },
   {
+    "type": "trace",
+    "tier": 2,
+    "topic": "Networking",
+    "q": "A web page is prepared for sending. Trace the layers from the top down and complete the name of the unit each layer produces.",
+    "table": {
+      "columns": ["Layer", "Unit of data"],
+      "rows": [
+        ["Application", "data"],
+        ["Transport", null],
+        ["Internet", null],
+        ["Link", "frame"]
+      ]
+    },
+    "answer": [["segment", "TCP segment"], ["packet", "IP packet"]],
+    "explanation": "Transport wraps the data in segments, the internet layer wraps those in packets, and the link layer sends frames over the local network."
+  },
+  {
     "type": "choice",
     "tier": 1,
     "topic": "Programming",
@@ -380,6 +430,23 @@
     },
     "answer": [["2"], ["4"], ["6"]],
     "explanation": "range(1, 4) and i < 4 both run for i = 1, 2 and 3, printing 2, 4 and 6."
+  },
+  {
+    "type": "trace",
+    "tier": 3,
+    "topic": "Programming",
+    "q": "Trace the accumulator loop and complete the table. The Python and Java versions do the same thing.\nPython:\ntotal = 0\nfor i in range(1, 4):\n    total += i\nJava:\nint total = 0;\nfor (int i = 1; i < 4; i++) {\n    total += i;\n}",
+    "table": {
+      "columns": ["i", "i < 4?", "total"],
+      "rows": [
+        [1, "yes", null],
+        [2, "yes", null],
+        [3, "yes", null],
+        [4, "no", null]
+      ]
+    },
+    "answer": [["1"], ["3"], ["6"], ["6"]],
+    "explanation": "The body runs for i = 1, 2 and 3, adding 1, then 2, then 3 to total. When i becomes 4 the test fails and total stays 6."
   },
   {
     "type": "code",
@@ -490,6 +557,22 @@
     ],
     "answer": 0,
     "explanation": "WHERE filters individual rows; HAVING filters groups after GROUP BY."
+  },
+  {
+    "type": "trace",
+    "tier": 2,
+    "topic": "Databases",
+    "q": "The students table holds these rows:\nAda, 72\nBen, 45\nCy, 51\nTrace the WHERE clause and complete the table. SELECT name FROM students WHERE score > 50;",
+    "table": {
+      "columns": ["Student", "Score", "Kept by WHERE score > 50?"],
+      "rows": [
+        ["Ada", 72, "yes"],
+        ["Ben", 45, null],
+        ["Cy", 51, null]
+      ]
+    },
+    "answer": [["no", "No"], ["yes", "Yes"]],
+    "explanation": "WHERE keeps a row only when the test is true: Ada (72) and Cy (51) pass, Ben (45) does not."
   },
   {
     "type": "choice",

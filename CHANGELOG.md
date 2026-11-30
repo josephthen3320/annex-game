@@ -31,7 +31,7 @@ Rules that keep the numbers meaningful:
   by rewriting history.
 - **Describe what changes for a teacher or student first.** Mention internals only when they change how the
   game is run: database schema, files on disk, environment variables.
-- **The database has its own version.** `classroom.py` keeps `SCHEMA_VERSION` (currently **4**), independent
+- **The database has its own version.** `classroom.py` keeps `SCHEMA_VERSION` (currently **5**), independent
   of the app version. Any release that alters the schema bumps it, adds one `migrate()` step, and says so
   in its entry — every teacher keeps `annex.sqlite3` across upgrades, so schema bumps deserve a sentence.
 - **Pre-releases** may carry a suffix when a build is tried in a real lesson before it becomes the release:
@@ -43,6 +43,34 @@ What 1.0.0 does *not* require: tests, a spectator view or any ROADMAP item — o
 experience is trustworthy.
 
 ---
+
+## [0.7.0] — 2026-11-30
+
+Trace tables now reach the players: the question bank used to drop a trace question's table on the
+way into SQLite, so the grid arrived empty. Schema 5 stores the table with the question and repairs
+existing banks on first start, and the seed bank gains five more trace samples. Everything upgrades
+in place; no teacher action is needed.
+
+### Added
+
+- **Five trace-table samples** in `questions.json` (84 → 89 questions, 9 trace tables): repeated
+  division converting denary to binary, a LOAD/ADD/STORE register trace, protocol encapsulation down
+  the layers, an accumulator loop in Python and Java, and a WHERE-clause filter. Each ships a full
+  table, accepted spellings per blank and an explanation.
+- **README authoring guide** — "Trace-table questions in detail": the `columns`/`rows` rules, how
+  `null` cells become blanks in reading order, one accepted answer (or alternative list) per blank,
+  case-sensitivity, and the dashboard editor's `|` syntax for alternatives.
+
+### Fixed
+
+- **Trace questions are playable from the database** — `question_versions` has a `table_json` column
+  (schema **5**); `insert_question()` stores the table and `bank()` returns it, so drawing, serving
+  and editing a trace question keeps its grid. Existing databases get their tables back from the
+  seed bank by matching prompt on first start. Trace questions written in the dashboard before this
+  release had no stored table, so they need their table re-entered once; edits made after the
+  upgrade keep it.
+- **Tests** — `tests/test_bank.py` pins the seed → database round trip, the version-4 → 5 migration
+  backfill, and that every shipped trace question has exactly one accepted answer per blank.
 
 ## [0.6.0] — 2026-11-30
 
