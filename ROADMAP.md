@@ -16,6 +16,7 @@ A short review of the code as it is today, so the phases below make sense.
 | --- | --- | --- |
 | `server.py` | ~3.6k | Config, map generation, rules, battles, roster, hand-rolled WebSocket + HTTP |
 | `classroom.py` | ~370 | SQLite schema/migrations, lenient grading, reports |
+| `tests/` | ~440 | unittest suite: grading, question validation, map invariants |
 | `admin.html` | ~3.4k | Game master console (dashboard, questions, results, players/teams overlays) |
 | `index.html` | ~2.7k | Student client (map, orders, defense races, standings, recap) |
 | `questions.json` | 84 questions | 7 topics: Programming, Databases, Computer architecture, Networking, Data structures, Number systems, Search and sort |
@@ -41,9 +42,10 @@ A short review of the code as it is today, so the phases below make sense.
    join now mints a claim token and a dropped socket only starts a `DISCONNECT_GRACE_SEC` (120 s)
    window, after which a sweeper retires the player and frees the land. A server restart still
    loses the board (risk 3).
-2. **No automated tests.** Grading for seven formats, map generation invariants,
-   `clean_map_settings` and the CSV guard are all untested. Verification so far
-   is manual/browser passes plus the static client checker in `tools/`.
+2. **Automated tests just started.** `tests/` now covers grading for all seven
+   formats, `validate_questions`, the CSV export guard and the map invariants; the
+   HTTP/WebSocket paths, roster and reports still rely on manual passes and the
+   static client checker in `tools/`.
 3. **Live state is memory-only.** Documented and deliberate, but a server restart
    mid-lesson loses board, claims, phase and score history; only the bank, roster
    and settings survive.
@@ -90,7 +92,7 @@ The ad-hoc checker used during development (HTML tag balance, CSS brace depth,
 `node --check` per inline script) is genuinely useful for two single-file clients.
 Add it under `tools/` with a one-line usage note in the README.
 
-### 4. Unit tests for grading and map invariants — **M / high**
+### 4. Unit tests for grading and map invariants — **M / high** — **done**
 `python -m unittest` (no pytest — zero-dependency rule) covering:
 - `fold_text`, `code_equal`, `code_match`, `slot_matches`, `blanks_in`;
 - movement/grading rules for all seven formats via `grade()`;
@@ -98,6 +100,10 @@ Add it under `tools/` with a one-line usage note in the README.
   islands are non-contiguous, every island has ferry links;
 - `clean_map_settings()` bounds and `validate_questions()` rejections;
 - `csv_bytes()` formula-escaping.
+
+*Shipped under `[Unreleased]`: `tests/test_grading.py` and `tests/test_map.py`, run with
+`python -m unittest`; the map recipe is pinned in `tests/__init__.py`, so a failure reproduces from
+its message alone.*
 
 ### 5. Headless smoke test over HTTP + WS — **M / medium**
 Boot the server on an ephemeral port in a test, join two clients with a tiny
@@ -272,7 +278,8 @@ If only a weekend is available:
 1. ~~Phase 1.1 + 1.2~~ — done: individual-mode reconnection and the grace period.
 2. ~~Phase 1.3~~ — done: `tools/check_clients.py`, noted in the README.
 3. ~~Phase 2.4~~ — done: socket-scoped student recap.
+4. ~~Phase 1.4~~ — done: unit tests for grading and the map invariants.
 
-With the weekend list done, the next block is Phase 1.4–1.6 (tests, smoke test,
-connection hygiene) before any Phase 3 gameplay work, because every gameplay
+With the weekend list done, the next block is Phase 1.5–1.6 (HTTP/WebSocket smoke
+test, connection hygiene) before any Phase 3 gameplay work, because every gameplay
 feature added before tests exist raises the cost of the first regression.

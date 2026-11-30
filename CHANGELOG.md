@@ -60,6 +60,10 @@ experience is trustworthy.
   panel: accuracy by topic, mean answer time, best capture, and every missed question with the
   accepted answer and its explanation. Requested over the existing socket, so answers stay hidden
   until the session ends and no new HTTP route or token exists.
+- **Unit tests** — `python -m unittest` runs a standard-library suite in `tests/`: the lenient
+  grading helpers, `grade()` for all seven question formats, `validate_questions()` rejections, the
+  CSV export guard, and the map invariants (exact land partition, symmetric adjacency, single-region
+  islands reached by ferry, bounded map recipes).
 
 ### Changed
 
