@@ -105,11 +105,17 @@ Add it under `tools/` with a one-line usage note in the README.
 `python -m unittest`; the map recipe is pinned in `tests/__init__.py`, so a failure reproduces from
 its message alone.*
 
-### 5. Headless smoke test over HTTP + WS — **M / medium**
+### 5. Headless smoke test over HTTP + WS — **M / medium** — **done**
 Boot the server on an ephemeral port in a test, join two clients with a tiny
 stdlib WebSocket client (reuse the frame code), start the game through the admin
 API, issue an order and assert the state. This is the test that would have caught
 every join/claim regression so far.
+
+*Shipped under `[Unreleased]`: `tests/test_smoke.py` spawns `server.py` on a free port with a temp
+database and a three-question bank, then runs the join → admin start → order → answer → capture round
+and checks the capture reaches the other student too. Reading reuses `server.recv_frame()` and
+`WS_GUID`, so the frame parser under test is the one that serves the classroom; the client-side
+writer is the only new code.*
 
 ### 6. Connection hygiene — **S–M / medium**
 - Evict clients whose last pong is older than ~15 s (`Connection.last_pong` is
@@ -279,7 +285,8 @@ If only a weekend is available:
 2. ~~Phase 1.3~~ — done: `tools/check_clients.py`, noted in the README.
 3. ~~Phase 2.4~~ — done: socket-scoped student recap.
 4. ~~Phase 1.4~~ — done: unit tests for grading and the map invariants.
+5. ~~Phase 1.5~~ — done: the HTTP/WebSocket smoke test in `tests/test_smoke.py`.
 
-With the weekend list done, the next block is Phase 1.5–1.6 (HTTP/WebSocket smoke
-test, connection hygiene) before any Phase 3 gameplay work, because every gameplay
-feature added before tests exist raises the cost of the first regression.
+With the weekend list done, the next block is Phase 1.6 (connection hygiene) before any Phase 3
+gameplay work, because every gameplay feature added before tests exist raises the cost of the first
+regression.

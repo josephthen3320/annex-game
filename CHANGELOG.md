@@ -64,6 +64,10 @@ experience is trustworthy.
   grading helpers, `grade()` for all seven question formats, `validate_questions()` rejections, the
   CSV export guard, and the map invariants (exact land partition, symmetric adjacency, single-region
   islands reached by ferry, bounded map recipes).
+- **HTTP/WebSocket smoke test** — `tests/test_smoke.py` boots the real server on an ephemeral port
+  with a temp database and question bank, joins two students over a hand-rolled RFC 6455 client,
+  starts the session through the admin API (401 without the token, 200 with it), issues an order,
+  answers the question and asserts the capture in the state both students receive.
 
 ### Changed
 

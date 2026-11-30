@@ -305,7 +305,9 @@ Everything is set through environment variables; the defaults suit a projected c
 lenient grading helpers and `grade()` for all seven question formats, `validate_questions()`
 rejections, the CSV export guard, and the map invariants: territories partition the land exactly,
 adjacency is symmetric, islands stay single regions reached only by ferry, and map recipes stay
-within bounds.
+within bounds. The last test boots `server.py` itself on an ephemeral port with a temp database:
+two students join over a hand-rolled WebSocket client, the game master starts through the admin
+API, and one order is answered and captured.
 
 `python tools/check_clients.py` statically checks both single-file clients with no dependencies: HTML
 tag balance, CSS brace depth and `node --check` on every inline script (that step is skipped with a
