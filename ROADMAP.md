@@ -42,9 +42,10 @@ A short review of the code as it is today, so the phases below make sense.
    join now mints a claim token and a dropped socket only starts a `DISCONNECT_GRACE_SEC` (120 s)
    window, after which a sweeper retires the player and frees the land. A server restart still
    loses the board (risk 3).
-2. **Automated tests just started.** `tests/` now covers grading for all seven
-   formats, `validate_questions`, the CSV export guard and the map invariants; the
-   HTTP/WebSocket paths, roster and reports still rely on manual passes and the
+2. **Automated tests just started.** `tests/` covers grading for all seven
+   formats, `validate_questions`, the CSV export guard, the map invariants and the
+   connection watchdog; a smoke test boots the real server and plays a round over
+   HTTP and WebSocket. Roster and reports still rely on manual passes and the
    static client checker in `tools/`.
 3. **Live state is memory-only.** Documented and deliberate, but a server restart
    mid-lesson loses board, claims, phase and score history; only the bank, roster
@@ -52,9 +53,8 @@ A short review of the code as it is today, so the phases below make sense.
 4. **Full-state broadcasts.** Every order sends tiles, players, seats, battles,
    names and values to every client (`build_state()`). Fine at 20×15 with ~30
    players; larger maps or classes would want deltas.
-5. **Hardening gaps.** No rate limiting, no WebSocket `Origin` check, and no
-   stale-connection reaping — ping RTTs are collected but never used to evict a
-   dead client.
+5. **Hardening gaps.** No rate limiting and no WebSocket `Origin` check yet
+   (item 6b); stale-connection reaping shipped in 0.5.0.
 6. **Authoring gaps.** No duplicate detection, no question CSV round-trip, no
    images/diagrams in prompts, and `code` questions are one line only.
 7. **Reports stop at one game.** Strong per-game tables (students, per-question
@@ -117,9 +117,18 @@ and checks the capture reaches the other student too. Reading reuses `server.rec
 `WS_GUID`, so the frame parser under test is the one that serves the classroom; the client-side
 writer is the only new code.*
 
-### 6. Connection hygiene — **S–M / medium**
-- Evict clients whose last pong is older than ~15 s (`Connection.last_pong` is
-  already recorded).
+### 6. Connection hygiene — **S–M / medium** — **done**
+Every socket is pinged on `PING_INTERVAL_SEC` (3 s), and one silent past
+`PONG_TIMEOUT_SEC` (15 s) is shut down by the watchdog sweep. `kill()` detaches
+and closes the socket by descriptor, so the blocked reader wakes even on
+Windows, and the handler then runs the ordinary disconnect path (grace period
+included).
+
+*Shipped in 0.5.0: `Connection.silence()`, `Connection.kill()` and
+`reap_dead_connections()`, covered by `tests/test_connections.py` and a silent
+client in the smoke test; each eviction is written to the admin event log.*
+
+### 6b. Rate limiting and Origin checks — **S–M / medium**
 - Token-bucket rate limit on `join`, `reserve` and `order` messages.
 - Check the `Origin` header on the WebSocket upgrade and admin API.
 
@@ -251,7 +260,6 @@ never a directory.
 
 ## Quick wins (an hour or two each)
 
-- Stale-connection reaping from `last_pong`.
 - Duplicate-name warning when two students join with the same name.
 - "Game master releases a territory" tool for when a student leaves for good.
 - Focus-visible rings on map tiles and question options.
@@ -279,14 +287,74 @@ unless the project explicitly changes course:
 
 ## Suggested order
 
-If only a weekend is available:
+Everything still open, in the order it should be attacked, with a rough estimate
+in focused working hours. Estimates include tests and the documentation the item
+touches; treat them as planning placeholders and re-check the number when the
+item starts.
 
-1. ~~Phase 1.1 + 1.2~~ — done: individual-mode reconnection and the grace period.
-2. ~~Phase 1.3~~ — done: `tools/check_clients.py`, noted in the README.
-3. ~~Phase 2.4~~ — done: socket-scoped student recap.
-4. ~~Phase 1.4~~ — done: unit tests for grading and the map invariants.
-5. ~~Phase 1.5~~ — done: the HTTP/WebSocket smoke test in `tests/test_smoke.py`.
+### Shipped so far
 
-With the weekend list done, the next block is Phase 1.6 (connection hygiene) before any Phase 3
-gameplay work, because every gameplay feature added before tests exist raises the cost of the first
-regression.
+- 1.1 + 1.2 — individual-mode reconnection and the grace period.
+- 1.3 — `tools/check_clients.py`, noted in the README.
+- 1.4 — unit tests for grading and the map invariants.
+- 1.5 — the HTTP/WebSocket smoke test in `tests/test_smoke.py`.
+- 1.6 — ping/pong eviction and dead-socket cleanup.
+- 2.4 — socket-scoped student recap.
+
+### Phase 1 — reliability (16 hours)
+
+| Item | Hours |
+| --- | --- |
+| 6b. Rate limiting and Origin checks | 4 |
+| 7. Session snapshot and resume (optional; decide before building) | 12 |
+
+### Phase 2 — classroom workflow (19 hours)
+
+| Item | Hours |
+| --- | --- |
+| 1. Ready check and countdown | 2 |
+| 2. Round-based sessions | 4 |
+| 3. Live answer feed | 3 |
+| 5. Question-quality flags | 2 |
+| 6. Bank bulk tools (CSV, near-duplicates, rename/merge) | 5 |
+| 7. Gradebook CSV | 2 |
+| 8. Join policy toggle | 1 |
+
+### Phase 3 — gameplay depth (43 hours)
+
+| Item | Hours |
+| --- | --- |
+| 1. Supply sinks / power orders | 6 |
+| 2. Game-master event cards | 4 |
+| 3. Solo practice skirmish | 16 |
+| 4. Term leaderboard | 4 |
+| 5. Richer question media | 5 |
+| 6. Map recipe sharing | 2 |
+| 7. Team diplomacy | 6 |
+
+### Phase 4 — presentation, optional (20.5 hours)
+
+| Item | Hours |
+| --- | --- |
+| 1. Installable client | 3 |
+| 2. Projector / spectator view | 4 |
+| 3. Colour-blind-safe ownership | 4 |
+| 4. First-visit theme follows the OS | 0.5 |
+| 5. Split the client assets? (decision) | 8 |
+| 6. Health endpoint and version display | 1 |
+
+Quick wins are six small items, roughly three hours together — see the list at
+the end of Phase 4; take one when a lesson leaves an hour spare.
+
+### Order of attack
+
+Roughly 100 hours are open: thirteen working days, or a term of Friday
+afternoons at this size.
+
+Connections and tests before gameplay: a classroom loses more lessons to a
+frozen tab than to a missing feature. Phase 2 before Phase 3 because a ready
+check or a round timer changes every lesson, while power orders change one.
+Phase 4 last, and only if a projector or a tablet asks for it.
+
+If only a weekend is available now: 6b, 2.1 and 4.6 — seven hours that close the
+last known reliability gap and make the lobby self-explaining.

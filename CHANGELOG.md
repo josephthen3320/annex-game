@@ -63,11 +63,21 @@ experience is trustworthy.
 - **Unit tests** — `python -m unittest` runs a standard-library suite in `tests/`: the lenient
   grading helpers, `grade()` for all seven question formats, `validate_questions()` rejections, the
   CSV export guard, and the map invariants (exact land partition, symmetric adjacency, single-region
-  islands reached by ferry, bounded map recipes).
+  islands reached by ferry, bounded map recipes). It also covers the connection watchdog: silence
+  accounting, socket shutdown, and selective eviction.
 - **HTTP/WebSocket smoke test** — `tests/test_smoke.py` boots the real server on an ephemeral port
   with a temp database and question bank, joins two students over a hand-rolled RFC 6455 client,
   starts the session through the admin API (401 without the token, 200 with it), issues an order,
-  answers the question and asserts the capture in the state both students receive.
+  answers the question and asserts the capture in the state both students receive. A second scenario
+  leaves one client silent and watches the watchdog reap it while the client that keeps answering
+  pings stays connected.
+- **Connection watchdog** — every WebSocket client is pinged every `PING_INTERVAL_SEC` (default 3 s);
+  a socket silent for `PONG_TIMEOUT_SEC` (default 15 s) is shut down, so a closed laptop no longer
+  sits in the lobby as "online". The socket is detached and closed by descriptor, which also wakes a
+  reader blocked on Windows, and the student follows the ordinary disconnect path (grace period
+  included); each eviction is noted in the event log.
+- `PING_INTERVAL_SEC` (default 3) and `PONG_TIMEOUT_SEC` (default 15) — the watchdog's cadence and the
+  silence limit before a socket is dropped.
 
 ### Changed
 

@@ -160,6 +160,8 @@ class SmokeTest(unittest.TestCase):
             "SHAPE": "rectangle", "SHAPE_SEED": "annex-smoke",
             "GRID_W": "8", "GRID_H": "8", "ISLAND_COUNT": "0", "OBJECTIVE_COUNT": "0",
             "QUESTION_TIME_MS": "8000", "QUIET": "1", "PYTHONIOENCODING": "utf-8",
+            # Fast watchdog so one test can watch a silent socket get reaped.
+            "PING_INTERVAL_SEC": "0.5", "PONG_TIMEOUT_SEC": "2",
         })
         try:
             self.log_file = open(self.log_path, "w", encoding="utf-8")
@@ -227,6 +229,12 @@ class SmokeTest(unittest.TestCase):
                 return response.status, json.loads(response.read())
         except urllib.error.HTTPError as exc:
             return exc.code, json.loads(exc.read())
+
+    def admin_get(self, path):
+        request = urllib.request.Request(
+            f"http://{HOST}:{self.port}{path}", headers={"X-Admin-Token": ADMIN_TOKEN})
+        with urllib.request.urlopen(request, timeout=10) as response:
+            return response.status, json.loads(response.read())
 
     def connect(self, name):
         """Handshake, say hello, join, and wait for the capital notice."""
@@ -301,6 +309,29 @@ class SmokeTest(unittest.TestCase):
         seen = grace.want(captured, "the capture on Grace's screen")
         self.assertEqual(next(p for p in seen["players"] if p["id"] == ada_id)["tiles"],
                          gains["tiles"])
+
+    # ---------- the watchdog ----------
+    def test_a_silent_socket_is_reaped_and_freed(self):
+        def sees(name, online):
+            return lambda m: (m["type"] == "state" and any(
+                p["name"] == name and p["online"] == online for p in m["players"]))
+
+        watcher = self.connect("Watcher")
+        self.connect("Mute")
+        watcher.want(sees("Mute", True), "Mute online")
+
+        # Mute stops reading here and never answers another ping. The watcher
+        # keeps reading, so it keeps ponging and must survive the same sweeps.
+        # With the 0.5 s ping / 2 s timeout above this takes about 2.5 s.
+        state = watcher.want(sees("Mute", False), "the sweep that reaps Mute")
+        self.assertTrue(next(p for p in state["players"] if p["name"] == "Watcher")["online"])
+
+        # The reaped socket is gone from the admin network panel, not just offline.
+        status, network = self.admin_get("/api/admin/network")
+        self.assertEqual(status, 200)
+        names = [row["name"] for row in network["connections"]]
+        self.assertNotIn("Mute", names)
+        self.assertIn("Watcher", names)
 
 
 if __name__ == "__main__":

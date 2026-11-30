@@ -267,6 +267,8 @@ Everything is set through environment variables; the defaults suit a projected c
 | `WALL_SCORE` | `100` | Points per wall layer |
 | `DEFENSE_BONUS` | `1` | Supply for a successful defense |
 | `DISCONNECT_GRACE_SEC` | `120` | Seconds an individual player's land is held after a disconnect while the browser reconnects |
+| `PING_INTERVAL_SEC` | `3` | Seconds between server pings on each socket |
+| `PONG_TIMEOUT_SEC` | `15` | Silence after which the watchdog drops a socket |
 | `QUESTIONS_FILE` | `questions.json` | Seed bank path |
 | `TERRITORIES_FILE` | `territories.json` | Territory name pool path |
 | `TEAMS_FILE` | `teams.json` | Team name pool path |
@@ -307,7 +309,10 @@ rejections, the CSV export guard, and the map invariants: territories partition 
 adjacency is symmetric, islands stay single regions reached only by ferry, and map recipes stay
 within bounds. The last test boots `server.py` itself on an ephemeral port with a temp database:
 two students join over a hand-rolled WebSocket client, the game master starts through the admin
-API, and one order is answered and captured.
+API, and one order is answered and captured. A second smoke scenario lets one client go silent:
+the server reaps it while the client that keeps answering pings stays connected, and the reaped
+socket disappears from the admin network panel. Unit tests also cover the watchdog itself — silence
+accounting, socket shutdown, and selective eviction.
 
 `python tools/check_clients.py` statically checks both single-file clients with no dependencies: HTML
 tag balance, CSS brace depth and `node --check` on every inline script (that step is skipped with a

@@ -92,6 +92,12 @@ DEFENSE_BONUS        = _env_int("DEFENSE_BONUS", 1)
 # player is retired, so a reload or a WiFi blip does not erase an empire.
 DISCONNECT_GRACE_SEC = _env_int("DISCONNECT_GRACE_SEC", 120)
 
+# Connection hygiene: every socket is pinged on this cadence, and one silent
+# past the timeout is shut down so its reader thread unwinds into the normal
+# disconnect path instead of sitting in the lobby as "online" forever.
+PING_INTERVAL_SEC = _env_float("PING_INTERVAL_SEC", 3.0)
+PONG_TIMEOUT_SEC = _env_float("PONG_TIMEOUT_SEC", 15.0)
+
 ADMIN_TOKEN = os.environ.get("ADMIN_TOKEN")
 ADMIN_TOKEN_GENERATED = not ADMIN_TOKEN
 if not ADMIN_TOKEN:
@@ -2671,9 +2677,11 @@ def expire_offline_players():
 
 # ============================== WebSocket ==============================
 class Connection:
-    def __init__(self, rfile, wfile):
+    def __init__(self, rfile, wfile, sock=None):
         self.rfile = rfile
         self.wfile = wfile
+        # The raw socket, kept so the watchdog can shut it down from its thread.
+        self.sock = sock
         self.lock = threading.Lock()
         self.closed = False
         self.player_id = None
@@ -2733,19 +2741,79 @@ class Connection:
         with self.lock:
             self.closed = True
 
+    def silence(self, now=None):
+        """Seconds since the last sign of life: a pong, or the upgrade itself."""
+        now = time.time() if now is None else now
+        return now - (self.last_pong if self.last_pong is not None else self.connected_at)
+
+    def kill(self):
+        """Shut the socket down from another thread.
+
+        A reader blocked in `recv_frame()` wakes up with EOF or an OSError, so
+        the handler unwinds through its normal teardown. `shutdown()` alone
+        wakes a POSIX reader; Windows keeps a pending `recv` parked, and
+        `socket.close()` there does nothing while the handler's `makefile()`
+        readers hold the descriptor (`_io_refs`) — so the socket is detached
+        and closed by descriptor as well. The lock is not taken: the watchdog
+        must never queue behind a writer stuck in `sendall`.
+        """
+        self.closed = True
+        sock = self.sock
+        if sock is None:
+            return
+        try:
+            sock.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass  # already shut down, or never connected
+        try:
+            fd = sock.detach()
+        except OSError:
+            return  # already closed by the handler
+        try:
+            socket.close(fd)
+        except OSError:
+            pass
+
 
 ws_connections = set()
 
 
+def reap_dead_connections(now=None):
+    """Shut down sockets that stopped answering pings or already failed to write.
+
+    Returns how many were shut down. Removing the connection from the sets and
+    detaching the player is the handler thread's job, so this path ends in the
+    ordinary disconnect (grace period included) rather than a special case.
+    """
+    now = time.time() if now is None else now
+    with state_lock:
+        targets = [(conn, players.get(conn.player_id) if conn.player_id else None)
+                   for conn in ws_connections]
+    reaped = 0
+    for conn, player in targets:
+        silence = conn.silence(now)
+        if not conn.closed and silence <= PONG_TIMEOUT_SEC:
+            continue
+        was_open = not conn.closed
+        conn.kill()
+        reaped += 1
+        if was_open and silence > PONG_TIMEOUT_SEC:
+            name = player.name if player is not None else "A spectator"
+            log_event("admin", f"✂️ {name} stopped answering — connection closed",
+                      color=player.color if player is not None else None)
+    return reaped
+
+
 def ping_clients():
-    """Measure client latency: ping every WebSocket every few seconds."""
+    """Measure client latency, then drop the sockets that stopped answering."""
     while True:
-        time.sleep(3)
+        time.sleep(PING_INTERVAL_SEC)
         with state_lock:
             conns = list(ws_connections)
         for conn in conns:
             if not conn.closed:
                 conn.ping()
+        reap_dead_connections()
 
 
 def network_snapshot():
@@ -3589,7 +3657,7 @@ class Handler(BaseHTTPRequestHandler):
         except OSError:
             return
         self.close_connection = True
-        conn = Connection(self.rfile, self.wfile)
+        conn = Connection(self.rfile, self.wfile, self.connection)
         conn.remote = self.client_address[0] if self.client_address else ""
         with state_lock:
             ws_connections.add(conn)
