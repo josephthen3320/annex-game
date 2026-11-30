@@ -298,6 +298,12 @@ Everything is set through environment variables; the defaults suit a projected c
 - The admin token is compared with `hmac.compare_digest` against a cookie or an `X-Admin-Token`
   header. The one-click login link carries the token in the URL fragment so it never reaches the
   request log.
+- A browser request from another site is refused: the `Origin` header, when present, must name the
+  same host and port as the `Host` it is calling. The gate covers the WebSocket upgrade and every
+  `/api/admin/*` route, including login; clients that send no `Origin` (curl, scripts, the tests) pass.
+- Each socket carries token buckets for `join`, `reserve` and `order`: a burst allowance that refills
+  at a steady rate. A scripted flood gets a "Slow down" notice instead of reaching the board or the
+  database; the limits sit far above anything a student produces in a lesson.
 
 ---
 
@@ -312,7 +318,9 @@ two students join over a hand-rolled WebSocket client, the game master starts th
 API, and one order is answered and captured. A second smoke scenario lets one client go silent:
 the server reaps it while the client that keeps answering pings stays connected, and the reaped
 socket disappears from the admin network panel. Unit tests also cover the watchdog itself — silence
-accounting, socket shutdown, and selective eviction.
+accounting, socket shutdown, and selective eviction. `tests/test_security.py` pins the `Origin` parser
+and the token bucket, and the smoke test proves a mismatched `Origin` gets 403 on both the upgrade and
+the admin API while a join flood ends in the rate-limit notice.
 
 `python tools/check_clients.py` statically checks both single-file clients with no dependencies: HTML
 tag balance, CSS brace depth and `node --check` on every inline script (that step is skipped with a

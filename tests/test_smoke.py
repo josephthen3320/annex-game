@@ -236,6 +236,36 @@ class SmokeTest(unittest.TestCase):
         with urllib.request.urlopen(request, timeout=10) as response:
             return response.status, json.loads(response.read())
 
+    def admin_me(self, origin=None):
+        headers = {"X-Admin-Token": ADMIN_TOKEN}
+        if origin is not None:
+            headers["Origin"] = origin
+        request = urllib.request.Request(
+            f"http://{HOST}:{self.port}/api/admin/me", headers=headers)
+        try:
+            with urllib.request.urlopen(request, timeout=10) as response:
+                return response.status, json.loads(response.read())
+        except urllib.error.HTTPError as exc:
+            return exc.code, json.loads(exc.read())
+
+    def upgrade_status(self, origin=None):
+        """The status line of a raw WebSocket handshake, with an optional Origin."""
+        sock = socket.create_connection((HOST, self.port), timeout=10)
+        reader = sock.makefile("rb")
+        try:
+            key = base64.b64encode(os.urandom(16)).decode("ascii")
+            extra = f"Origin: {origin}\r\n" if origin else ""
+            sock.sendall((f"GET / HTTP/1.1\r\nHost: {HOST}:{self.port}\r\n"
+                          "Upgrade: websocket\r\nConnection: Upgrade\r\n"
+                          f"Sec-WebSocket-Key: {key}\r\n"
+                          "Sec-WebSocket-Version: 13\r\n"
+                          + extra + "\r\n").encode("ascii"))
+            status = reader.readline().decode("latin-1").strip()
+        finally:
+            reader.close()
+            sock.close()
+        return int(status.split(" ")[1])
+
     def connect(self, name):
         """Handshake, say hello, join, and wait for the capital notice."""
         client = WsClient(self.port)
@@ -332,6 +362,33 @@ class SmokeTest(unittest.TestCase):
         names = [row["name"] for row in network["connections"]]
         self.assertNotIn("Mute", names)
         self.assertIn("Watcher", names)
+
+    # ---------- the gate ----------
+    def test_cross_origin_upgrades_and_admin_calls_are_refused(self):
+        same = f"http://{HOST}:{self.port}"
+        self.assertEqual(self.upgrade_status(origin=same), 101)
+        self.assertEqual(self.upgrade_status(origin="http://evil.example"), 403)
+
+        # The admin API refuses another site even when it presents the token,
+        # which is what stops a malicious page from driving the dashboard.
+        status, body = self.admin_me(origin=same)
+        self.assertEqual((status, body["authed"]), (200, True))
+        status, body = self.admin_me(origin="http://evil.example")
+        self.assertEqual(status, 403)
+        self.assertIn("cross-origin", body["error"].lower())
+
+    def test_a_join_flood_is_rate_limited(self):
+        client = WsClient(self.port)
+        self.clients.append(client)
+        client.want(lambda m: m["type"] == "hello", "hello")
+        burst = int(server.RATE_LIMITS["join"][0])
+        for _ in range(burst + 1):
+            client.send({"type": "join", "name": "Flood"})
+        client.want(lambda m: m["type"] == "welcome", "the one welcome")
+        refusal = client.want(
+            lambda m: m["type"] == "error" and "slow down" in m["message"].lower(),
+            "the rate-limit refusal")
+        self.assertIn("too many actions", refusal["message"])
 
 
 if __name__ == "__main__":

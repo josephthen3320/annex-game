@@ -14,9 +14,9 @@ A short review of the code as it is today, so the phases below make sense.
 
 | File | Lines | Role |
 | --- | --- | --- |
-| `server.py` | ~3.6k | Config, map generation, rules, battles, roster, hand-rolled WebSocket + HTTP |
+| `server.py` | ~3.8k | Config, map generation, rules, battles, roster, hand-rolled WebSocket + HTTP |
 | `classroom.py` | ~370 | SQLite schema/migrations, lenient grading, reports |
-| `tests/` | ~440 | unittest suite: grading, question validation, map invariants |
+| `tests/` | ~1.1k | unittest suite: grading, question validation, map invariants, connections, security |
 | `admin.html` | ~3.4k | Game master console (dashboard, questions, results, players/teams overlays) |
 | `index.html` | ~2.7k | Student client (map, orders, defense races, standings, recap) |
 | `questions.json` | 84 questions | 7 topics: Programming, Databases, Computer architecture, Networking, Data structures, Number systems, Search and sort |
@@ -53,8 +53,9 @@ A short review of the code as it is today, so the phases below make sense.
 4. **Full-state broadcasts.** Every order sends tiles, players, seats, battles,
    names and values to every client (`build_state()`). Fine at 20×15 with ~30
    players; larger maps or classes would want deltas.
-5. **Hardening gaps.** No rate limiting and no WebSocket `Origin` check yet
-   (item 6b); stale-connection reaping shipped in 0.5.0.
+5. **Hardening gaps (resolved).** Per-socket rate limits and the `Origin` gate shipped in 0.6.0;
+   stale-connection reaping in 0.5.0. Neither adds configuration: the limits sit above anything a
+   lesson produces, and non-browser clients that send no `Origin` are unaffected.
 6. **Authoring gaps.** No duplicate detection, no question CSV round-trip, no
    images/diagrams in prompts, and `code` questions are one line only.
 7. **Reports stop at one game.** Strong per-game tables (students, per-question
@@ -128,9 +129,13 @@ included).
 `reap_dead_connections()`, covered by `tests/test_connections.py` and a silent
 client in the smoke test; each eviction is written to the admin event log.*
 
-### 6b. Rate limiting and Origin checks — **S–M / medium**
+### 6b. Rate limiting and Origin checks — **S–M / medium** — **done**
 - Token-bucket rate limit on `join`, `reserve` and `order` messages.
 - Check the `Origin` header on the WebSocket upgrade and admin API.
+
+*Shipped in 0.6.0: `RateLimiter` with one bucket per socket and action, `cross_origin()` on the
+upgrade and every `/api/admin/*` route, unit tests in `tests/test_security.py` and two smoke
+scenarios (mismatched `Origin` → 403, join flood → "Slow down"). Phase 1 is complete.*
 
 ### 7. Optional: session snapshot and resume — **L / medium**
 Persist a minimal board snapshot (owners, walls, capitals, phase, game id) to
@@ -299,13 +304,13 @@ item starts.
 - 1.4 — unit tests for grading and the map invariants.
 - 1.5 — the HTTP/WebSocket smoke test in `tests/test_smoke.py`.
 - 1.6 — ping/pong eviction and dead-socket cleanup.
+- 1.6b — per-socket rate limits and the `Origin` gate (0.6.0) — Phase 1 complete.
 - 2.4 — socket-scoped student recap.
 
-### Phase 1 — reliability (16 hours)
+### Phase 1 — reliability (12 hours, optional snapshot only)
 
 | Item | Hours |
 | --- | --- |
-| 6b. Rate limiting and Origin checks | 4 |
 | 7. Session snapshot and resume (optional; decide before building) | 12 |
 
 ### Phase 2 — classroom workflow (19 hours)
@@ -348,7 +353,7 @@ the end of Phase 4; take one when a lesson leaves an hour spare.
 
 ### Order of attack
 
-Roughly 100 hours are open: thirteen working days, or a term of Friday
+Roughly 95 hours are open: twelve working days, or a term of Friday
 afternoons at this size.
 
 Connections and tests before gameplay: a classroom loses more lessons to a
@@ -356,5 +361,5 @@ frozen tab than to a missing feature. Phase 2 before Phase 3 because a ready
 check or a round timer changes every lesson, while power orders change one.
 Phase 4 last, and only if a projector or a tablet asks for it.
 
-If only a weekend is available now: 6b, 2.1 and 4.6 — seven hours that close the
-last known reliability gap and make the lobby self-explaining.
+If only a weekend is available now: 2.1 and 4.6 — three hours that make the
+lobby self-explaining and the server observable.

@@ -44,6 +44,32 @@ experience is trustworthy.
 
 ---
 
+## [0.6.0] — 2026-11-30
+
+Connection hardening: per-socket rate limits, an `Origin` gate on the WebSocket upgrade and the admin
+API, and tests that pin both. This completes Phase 1 of ROADMAP.md. No schema change, and nothing a
+teacher must do differently.
+
+### Added
+
+- **Per-socket rate limits** — `RateLimiter`, a token bucket created per socket and action. `join`
+  allows a burst of 6 and then one every 10 s; `reserve` 10 at 0.5/s; `order` 4 at about one every 3 s.
+  A refused message gets a "Slow down" notice and never reaches the board, the database or the timers.
+  There is no configuration: the limits sit far above anything a lesson produces.
+- **`Origin` gate** — a request from a browser is accepted only when its `Origin` names the same host
+  and port as the `Host` it is calling. The gate covers the WebSocket upgrade and every
+  `/api/admin/*` route, including login, so another website cannot drive a student's or the teacher's
+  session through their browser. Clients that send no `Origin` (curl, scripts, the tests) are
+  unaffected.
+- **Tests** — `tests/test_security.py` covers the origin parser (same site, other site, other port,
+  `null`, malformed, IPv6, default ports) and the token bucket (burst, refill, capacity, a clock that
+  goes backwards); the smoke test adds a mismatched-`Origin` 403 on both the upgrade and the admin API,
+  and a join flood that ends in the rate-limit notice.
+
+### Changed
+
+- ROADMAP Phase 1 is complete (0.6.0); only the optional session snapshot (item 7) remains.
+
 ## [0.5.0] — 2026-11-30
 
 Reconnection, a disconnect grace period, a student recap, and a test suite that now ends with a

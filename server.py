@@ -38,7 +38,7 @@ import threading
 import time
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, quote, unquote, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlparse, urlsplit
 
 from classroom import (Classroom, UNFILED_TOPIC, answer_text, blanks_in, code_match,
                        csv_bytes, fold_text, slot_matches, timestamp)
@@ -97,6 +97,16 @@ DISCONNECT_GRACE_SEC = _env_int("DISCONNECT_GRACE_SEC", 120)
 # disconnect path instead of sitting in the lobby as "online" forever.
 PING_INTERVAL_SEC = _env_float("PING_INTERVAL_SEC", 3.0)
 PONG_TIMEOUT_SEC = _env_float("PONG_TIMEOUT_SEC", 15.0)
+
+# Per-socket token buckets: (burst, tokens per second). A student clicking
+# through a lesson never comes close; a script hammering the socket is stopped
+# before its messages reach the board or the database.
+RATE_LIMITS = {
+    "join": (6, 0.1),
+    "reserve": (10, 0.5),
+    "order": (4, 0.34),
+}
+RATE_LIMIT_MESSAGE = "Slow down — too many actions at once. Try again in a moment."
 
 ADMIN_TOKEN = os.environ.get("ADMIN_TOKEN")
 ADMIN_TOKEN_GENERATED = not ADMIN_TOKEN
@@ -2676,6 +2686,31 @@ def expire_offline_players():
 
 
 # ============================== WebSocket ==============================
+class RateLimiter:
+    """A token bucket: a burst allowance that refills at a steady rate.
+
+    One instance per socket and action. `now` exists so tests can advance the
+    clock instead of sleeping; the server always uses the monotonic default.
+    """
+
+    def __init__(self, capacity, per_second):
+        self.capacity = float(capacity)
+        self.per_second = float(per_second)
+        self.tokens = float(capacity)
+        self.updated = time.monotonic()
+
+    def allow(self, now=None):
+        """Spend one token; False while the bucket is empty."""
+        now = time.monotonic() if now is None else now
+        self.tokens = min(self.capacity,
+                          self.tokens + max(0.0, now - self.updated) * self.per_second)
+        self.updated = now
+        if self.tokens < 1.0:
+            return False
+        self.tokens -= 1.0
+        return True
+
+
 class Connection:
     def __init__(self, rfile, wfile, sock=None):
         self.rfile = rfile
@@ -2697,6 +2732,18 @@ class Connection:
         self.ping_avg_ms = None
         self.ping_count = 0
         self.last_pong = None
+        # One token bucket per rate-limited message type, created on first use.
+        self.buckets = {}
+
+    def allow(self, action):
+        """Rate-limit one client message; True when it may proceed."""
+        spec = RATE_LIMITS.get(action)
+        if spec is None:
+            return True
+        bucket = self.buckets.get(action)
+        if bucket is None:
+            bucket = self.buckets[action] = RateLimiter(*spec)
+        return bucket.allow()
 
     def send_json(self, obj):
         self.send_text(json.dumps(obj))
@@ -2901,6 +2948,9 @@ def handle_client_message(conn, text):
         return
     if not isinstance(msg, dict) or not isinstance(msg.get("type"), str):
         return
+    if not conn.allow(msg["type"]):
+        refuse(conn, RATE_LIMIT_MESSAGE)
+        return
 
     if msg["type"] == "join":
         if conn.player_id:
@@ -2982,6 +3032,46 @@ def ws_loop(conn):
 
 
 # ============================== auth ==============================
+def _host_target(value):
+    """(host, port) from a Host header value, or None when unparseable."""
+    try:
+        parsed = urlsplit("//" + value)
+        host, port = parsed.hostname, parsed.port
+    except ValueError:
+        return None
+    if not host:
+        return None
+    return host.lower(), port or 80
+
+
+def _origin_target(value):
+    """(host, port) from an http(s) Origin, or None when opaque ('null')."""
+    try:
+        parsed = urlsplit(value)
+        host, port = parsed.hostname, parsed.port
+    except ValueError:
+        return None
+    if parsed.scheme not in ("http", "https") or not host:
+        return None
+    if port is None:
+        port = 443 if parsed.scheme == "https" else 80
+    return host.lower(), port
+
+
+def cross_origin(handler):
+    """True when a browser request names another site in its Origin header.
+
+    Browsers send Origin on WebSocket handshakes and admin POSTs; it must match
+    the Host the page is calling, or another website could drive the game
+    through a student's or the teacher's open session. Clients that send no
+    Origin (curl, scripts, the tests) are not browsers and pass.
+    """
+    origin = handler.headers.get("Origin")
+    if not origin:
+        return False
+    return _origin_target(origin) != _host_target(handler.headers.get("Host", ""))
+
+
 def check_admin(handler):
     cookie = handler.headers.get("Cookie", "")
     for part in cookie.split(";"):
@@ -3083,6 +3173,8 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if self.headers.get("Upgrade", "").lower() == "websocket":
             return self.handle_websocket()
+        if path.startswith("/api/admin/") and cross_origin(self):
+            return self.send_json(403, {"error": "Cross-origin request refused"})
         if path == "/api/admin/me":
             return self.send_json(200, {"authed": check_admin(self)})
         if path.startswith("/api/admin/"):
@@ -3108,6 +3200,8 @@ class Handler(BaseHTTPRequestHandler):
     # ---------- POST ----------
     def do_POST(self):
         path = urlparse(self.path).path
+        if path.startswith("/api/admin/") and cross_origin(self):
+            return self.send_json(403, {"error": "Cross-origin request refused"})
         if path == "/api/admin/login":
             return self.admin_login()
         if not path.startswith("/api/admin/"):
@@ -3641,6 +3735,8 @@ class Handler(BaseHTTPRequestHandler):
 
     # ---------- WebSocket upgrade ----------
     def handle_websocket(self):
+        if cross_origin(self):
+            return self.send_json(403, {"error": "Cross-origin WebSocket refused"})
         key = self.headers.get("Sec-WebSocket-Key")
         if not key:
             return self.send_json(400, {"error": "Missing Sec-WebSocket-Key"})
