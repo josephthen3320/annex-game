@@ -294,6 +294,12 @@ Everything is set through environment variables; the defaults suit a projected c
 
 ---
 
+## Changelog
+
+Release notes and the versioning policy live in [CHANGELOG.md](CHANGELOG.md).
+
+---
+
 ## License
 
 MIT © 2026 Joseph Then — see [LICENSE](LICENSE).

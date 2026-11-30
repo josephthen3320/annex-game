@@ -1,0 +1,267 @@
+# ANNEX.cs — Roadmap and Next Phases
+
+> A working list of possible improvements, not a commitment. Effort: **S** ≈ an
+> afternoon, **M** ≈ a few evenings, **L** ≈ a week or more. Each item names the
+> part of the codebase it touches so it can be picked up cold.
+
+---
+
+## Where the project stands
+
+A short review of the code as it is today, so the phases below make sense.
+
+**Shape of the codebase**
+
+| File | Lines | Role |
+| --- | --- | --- |
+| `server.py` | ~3.6k | Config, map generation, rules, battles, roster, hand-rolled WebSocket + HTTP |
+| `classroom.py` | ~320 | SQLite schema/migrations, lenient grading, reports |
+| `admin.html` | ~3.4k | Game master console (dashboard, questions, results, players/teams overlays) |
+| `index.html` | ~2.5k | Student client (map, orders, defense races, standings) |
+| `questions.json` | 84 questions | 7 topics: Programming, Databases, Computer architecture, Networking, Data structures, Number systems, Search and sort |
+
+**What is already strong**
+
+- Genuinely zero dependencies: stdlib HTTP, stdlib WebSocket framing, stdlib SQLite.
+- Clean seam between records (`classroom.py`) and the live game (`server.py`).
+- Versioned question bank with non-destructive edits; every attempt points at the
+  exact question version that was asked, so historical reports stay truthful.
+- Seven auto-graded formats with purposefully lenient matching (`code_match`,
+  `slot_matches`) — quoting and spacing do not decide marks.
+- Defensive details that are easy to miss: `hmac.compare_digest` for the admin
+  token, login token in the URL fragment, CSV formula-injection guard, BOM for
+  Excel, escaped names, non-destructive schema migrations.
+- The interface is already classroom-first: six themes, reserved panel columns so
+  neither board can be covered, reduced-motion support, bottom-sheet on phones.
+
+**Observations and risks**
+
+1. **Individual-mode disconnects are destructive.** `remove_player()` frees every
+   tile the moment the socket closes, so a page reload or a WiFi blip erases a
+   student's empire mid-lesson. Team mode already solved this with claim tokens
+   and `detach_player()`; individual mode has no equivalent. *Highest-value fix
+   in the document.*
+2. **No automated tests.** Grading for seven formats, map generation invariants,
+   `clean_map_settings` and the CSV guard are all untested. Verification so far
+   is manual/browser passes plus a throwaway static checker.
+3. **Live state is memory-only.** Documented and deliberate, but a server restart
+   mid-lesson loses board, claims, phase and score history; only the bank, roster
+   and settings survive.
+4. **Full-state broadcasts.** Every order sends tiles, players, seats, battles,
+   names and values to every client (`build_state()`). Fine at 20×15 with ~30
+   players; larger maps or classes would want deltas.
+5. **Hardening gaps.** No rate limiting, no WebSocket `Origin` check, and no
+   stale-connection reaping — ping RTTs are collected but never used to evict a
+   dead client.
+6. **Authoring gaps.** No duplicate detection, no question CSV round-trip, no
+   images/diagrams in prompts, and `code` questions are one line only.
+7. **Reports stop at one game.** Strong per-game tables (students, per-question
+   accuracy, attack/defense split), but no term-long view and no personal topic
+   breakdown for the student after the session ends.
+8. **Accessibility / projection.** Ownership is colour-only (a deliberate
+   convention), tier text is ~7 px at projector distance, and focus states on
+   map tiles have not been audited.
+
+---
+
+## Phase 1 — Foundations and reliability
+
+Goal: make the existing game bulletproof. Almost none of this is visible to
+students, which is exactly why it comes first.
+
+### 1. Reconnection in individual mode — **M / high**
+Mint a claim token on every `join_player()` the way team mode does in
+`join_team_player()`, store it in `localStorage`, and reuse `reclaim_player()` on
+load. Extend `reclaim_player()` to accept individual players (it currently returns
+early when `MODE != "team"`). This alone removes the most common classroom
+disaster: refreshing the page.
+
+### 2. Disconnect grace period — **S–M / high**
+Instead of `remove_player()` immediately, mark the player offline and keep their
+land for 60–120 s, then reclaim or retire them. Team mode's `detach_player()`
+already shows the pattern. Pair with the item above.
+
+### 3. Commit the client checker as `tools/check_clients.py` — **S / medium**
+The ad-hoc checker used during development (HTML tag balance, CSS brace depth,
+`node --check` per inline script) is genuinely useful for two single-file clients.
+Add it under `tools/` with a one-line usage note in the README.
+
+### 4. Unit tests for grading and map invariants — **M / high**
+`python -m unittest` (no pytest — zero-dependency rule) covering:
+- `fold_text`, `code_equal`, `code_match`, `slot_matches`, `blanks_in`;
+- movement/grading rules for all seven formats via `grade()`;
+- `make_regions()`: regions partition the mask exactly, adjacency is symmetric,
+  islands are non-contiguous, every island has ferry links;
+- `clean_map_settings()` bounds and `validate_questions()` rejections;
+- `csv_bytes()` formula-escaping.
+
+### 5. Headless smoke test over HTTP + WS — **M / medium**
+Boot the server on an ephemeral port in a test, join two clients with a tiny
+stdlib WebSocket client (reuse the frame code), start the game through the admin
+API, issue an order and assert the state. This is the test that would have caught
+every join/claim regression so far.
+
+### 6. Connection hygiene — **S–M / medium**
+- Evict clients whose last pong is older than ~15 s (`Connection.last_pong` is
+  already recorded).
+- Token-bucket rate limit on `join`, `reserve` and `order` messages.
+- Check the `Origin` header on the WebSocket upgrade and admin API.
+
+### 7. Optional: session snapshot and resume — **L / medium**
+Persist a minimal board snapshot (owners, walls, capitals, phase, game id) to
+SQLite every few seconds and on every capture; offer "Resume last session" at
+boot. Conflicts with the documented "in-memory" simplicity, so treat it as a
+decision, not a default.
+
+---
+
+## Phase 2 — Classroom workflow
+
+Goal: make the lesson run itself. Everything here builds on data the server
+already records in `attempts`.
+
+### 1. Ready check and countdown — **S / medium**
+Lobby shows a per-student "I'm ready" state; the dashboard shows *18/24 ready*
+and optionally auto-starts after a 10 s countdown.
+
+### 2. Round-based sessions — **M / medium**
+Optional rounds (e.g. 10 minutes): the server pauses itself at the round end,
+shows a round summary, then resumes. Score history is already sampled
+(`record_scores`), so per-round deltas are cheap to derive.
+
+### 3. Live answer feed in the dashboard — **S–M / medium**
+A compact card beside "Attacks in progress": who answered what, correct/wrong,
+elapsed time. `attempts` rows already carry all of it; the admin polls anyway.
+
+### 4. Student recap and personal history — **M / high**
+After Stop, the client already shows the podium and trend. Add a personal panel:
+per-topic accuracy, mean answer time, best capture, the questions you missed
+(with explanations). `Classroom.report()` already assembles the underlying data;
+it needs a player-scoped payload and a small API route.
+
+### 5. Question-quality flags — **S–M / medium**
+In Class results, flag questions with < 40 % accuracy (or > 95 % with a small
+sample) as "review before next lesson". The per-question aggregation exists in
+`report()`; this is presentation plus a threshold.
+
+### 6. Bank bulk tools — **M / medium**
+CSV import/export of questions, near-duplicate detection (normalised prompt
+similarity), and category rename/merge. The editor and JSON import exist; these
+are the missing bulk operations.
+
+### 7. Gradebook CSV — **S / low–medium**
+One sheet: student × topic accuracy plus totals, ready for a spreadsheet mark
+book. Same data as the student report, pivoted by topic.
+
+### 8. Join policy — **S / low**
+A dashboard toggle to lock joins once the session starts, instead of the current
+always-open lobby.
+
+---
+
+## Phase 3 — Gameplay depth
+
+Goal: new reasons to play, without turning a lesson into a different game.
+
+### 1. Supply sinks / power orders — **M / medium**
+Supply currently only pays for captures and walls. A small shop of one-use orders
+(e.g. *spy*: preview the defender's question; *annex*: capture pays double;
+*shield*: gain a free wall layer) gives losing players a comeback path. Balance
+carefully — the fast-answer bonus is already the main supply engine.
+
+### 2. Game-master event cards — **S–M / medium**
+One click in the dashboard: "gold rush" (+50 % value on a marked territory for
+two minutes), "double questions", "storm closes a ferry route". Reuses the
+timer/broadcast machinery.
+
+### 3. Solo practice skirmish — **L / medium**
+A single-player mode against a simple bot on the same map: draws from the bank,
+so revision does not need a whole class. Largest single feature in this document.
+
+### 4. Term leaderboard — **M / low–medium**
+Aggregate `participants` across games per class label; show an all-time table in
+Class results. The schema already keeps every game.
+
+### 5. Richer question media — **M / medium**
+Images/diagrams in prompts (data URIs keep the zero-file-server promise), and
+multi-line `code` answers. CS questions lean on diagrams more than most subjects.
+
+### 6. Map recipe sharing — **S / low**
+Encode the new-session settings (shape, size, seed, islands) as a short code in
+the URL so a teacher can reuse a favourite map or share it with a colleague.
+
+### 7. Team diplomacy — **M / low–medium**
+Ceasefires or non-aggression pacts between teams for a fixed window. Needs care
+with the defense race, which assumes any attacker is fair game.
+
+---
+
+## Phase 4 — Presentation and platform (optional)
+
+### 1. Installable client — **S–M / low**
+A web manifest plus a tiny service worker so tablets can "Add to home screen".
+No offline play is implied; it is a shortcut and a full-screen view.
+
+### 2. Projector / spectator view — **M / medium**
+A third page: the map, standings and battle ticker, no controls. Useful when the
+teacher's laptop is mirrored to the class and the dashboard should stay private.
+
+### 3. Colour-blind-safe ownership — **M / medium**
+An optional overlay: territory initials or a per-faction hatch pattern over the
+fill, switchable in the header. Keeps colour-only as the default look.
+
+### 4. First-visit theme follows the OS — **S / low**
+`prefers-color-scheme` picks the initial palette; the picker still wins and is
+persisted in `localStorage`.
+
+### 5. Split the client assets? — **L / decision**
+The single-file clients are deliberate (the server's `PUBLIC_FILES` whitelist has
+four entries). Splitting into `app.css` / `app.js` would make editing easier but
+weakens that promise. If ever done, extend the whitelist to exact asset paths,
+never a directory.
+
+### 6. Health endpoint and version display — **S / low**
+`GET /health` returning version, phase, uptime and question count; show
+`server_version` in the dashboard footer for bug reports.
+
+---
+
+## Quick wins (an hour or two each)
+
+- Stale-connection reaping from `last_pong`.
+- Duplicate-name warning when two students join with the same name.
+- "Game master releases a territory" tool for when a student leaves for good.
+- Focus-visible rings on map tiles and question options.
+- Tier glyph size nudge for projector distance.
+- Rename the game during "New session" instead of afterwards in Class results.
+- Show the join address in the student recap for next lesson.
+
+---
+
+## Guardrails (deliberate non-goals)
+
+These are load-bearing decisions, not oversights — new work should respect them
+unless the project explicitly changes course:
+
+- **Zero dependencies.** Tests use `unittest`; no pytest, no front-end framework,
+  no build step.
+- **Single-file clients behind the static whitelist.** No static directory.
+- **Colour-only ownership on the map.** Any accessibility overlay is optional.
+- **No TLS on the classroom LAN.** The admin token stays in a fragment link.
+- **Hand-rolled WebSocket.** Fine for one classroom; a real ASGI server would be a
+  different project.
+- **Live state in memory.** Snapshots are an opt-in decision, not a default.
+
+---
+
+## Suggested order
+
+If only a weekend is available:
+
+1. Phase 1.1 + 1.2 — individual-mode reconnection and grace period.
+2. Phase 1.3 — commit the client checker.
+3. Phase 2.4 — student recap (the highest visible payoff per line of code).
+
+The natural sequence after that is Phase 1.4–1.6 (tests, smoke test, connection
+hygiene) before any Phase 3 gameplay work, because every gameplay feature added
+before tests exist raises the cost of the first regression.
