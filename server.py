@@ -88,6 +88,10 @@ WALL_SCORE           = _env_int("WALL_SCORE", 100)
 
 DEFENSE_BONUS        = _env_int("DEFENSE_BONUS", 1)
 
+# Individual mode: a dropped browser keeps its land for this long before the
+# player is retired, so a reload or a WiFi blip does not erase an empire.
+DISCONNECT_GRACE_SEC = _env_int("DISCONNECT_GRACE_SEC", 120)
+
 ADMIN_TOKEN = os.environ.get("ADMIN_TOKEN")
 ADMIN_TOKEN_GENERATED = not ADMIN_TOKEN
 if not ADMIN_TOKEN:
@@ -734,6 +738,7 @@ class Player:
         self.seat = None
         self.claim_token = None
         self.online = True
+        self.offline_since = None
 
 
 def neighbors(idx):
@@ -1769,7 +1774,7 @@ def set_mode(raw_mode):
         raise ValueError("Mode must be individual or team")
     if CLAIMS:
         raise RuntimeError("Release every claimed name before changing the mode")
-    if players:
+    if any(p.online for p in players.values()):
         raise RuntimeError("All students must disconnect before changing the mode")
     with state_lock:
         for seat_id in list(RESERVATIONS):
@@ -1780,6 +1785,10 @@ def set_mode(raw_mode):
             save_roster()
         return MODE
     MODE = mode
+    # Any player still held by the individual grace window is offline and
+    # cannot follow the switch, so the new session starts from an empty room.
+    for pid in [p.id for p in players.values()]:
+        retire_player(pid)
     if mode == "team" and not TEAMS:
         seed_roster()
     save_roster()
@@ -1927,9 +1936,8 @@ def send_welcome(conn, p):
     })
 
 
-def reconnect_player(conn, claim, seat):
-    """Reattach an offline claim to a new connection; refuse a second device."""
-    player = players.get(claim.get("player"))
+def reconnect_player(conn, player):
+    """Reattach an offline player to a new connection; refuse a second device."""
     if player is None:
         return None
     if player.online or player.conn is not None:
@@ -1938,10 +1946,12 @@ def reconnect_player(conn, claim, seat):
         return None
     player.conn = conn
     player.online = True
+    player.offline_since = None
     player.state = "idle"
     conn.player_id = player.id
     lobby_connections.discard(conn)
-    log_event("info", f"🔌 {player.name} reconnects to {faction_name(player.team)}",
+    where = f" to {faction_name(player.team)}" if MODE == "team" else ""
+    log_event("info", f"🔌 {player.name} reconnects{where}",
               color=player.color)
     send_welcome(conn, player)
     return player
@@ -1956,7 +1966,7 @@ def join_team_player(conn, seat_id, token=None):
         claim = CLAIMS.get(seat_id)
         if claim is not None:
             if token and claim.get("token") == token:
-                player = reconnect_player(conn, claim, seat)
+                player = reconnect_player(conn, players.get(claim.get("player")))
                 if player is not None:
                     broadcast(build_state(), except_id=player.id)
                 return player
@@ -2014,25 +2024,40 @@ def join_team_player(conn, seat_id, token=None):
 
 def reclaim_player(conn, token):
     """Browser-side claim token: reattach after a reload or a dropped socket."""
-    if MODE != "team" or not isinstance(token, str) or not token:
+    if not isinstance(token, str) or not token:
         return None
     with state_lock:
-        for seat_id, claim in list(CLAIMS.items()):
-            if claim.get("token") != token:
+        if MODE == "team":
+            for seat_id, claim in list(CLAIMS.items()):
+                if claim.get("token") != token:
+                    continue
+                if SEATS.get(seat_id) is None:
+                    return None
+                player = reconnect_player(conn, players.get(claim.get("player")))
+                if player is not None:
+                    broadcast(build_state(), except_id=player.id)
+                return player
+            refuse(conn, "That saved name is no longer claimed — pick your name from the roster.")
+            return None
+        # Individual mode: the token belongs to the player, not to a seat.
+        for player in players.values():
+            if not player.claim_token or player.claim_token != token:
                 continue
-            seat = SEATS.get(seat_id)
-            if seat is None:
-                return None
-            player = reconnect_player(conn, claim, seat)
-            if player is not None:
-                broadcast(build_state(), except_id=player.id)
-            return player
-        refuse(conn, "That saved name is no longer claimed — pick your name from the roster.")
+            restored = reconnect_player(conn, player)
+            if restored is not None:
+                broadcast(build_state(), except_id=restored.id)
+            return restored
+        conn.send_json({"type": "error", "code": "claimExpired",
+                        "message": "That saved game is no longer on the board — join again."})
     return None
 
 
 def detach_player(conn):
-    """Team mode: keep the seat and the land, mark the member offline."""
+    """Socket closed: keep the seat and the land while the browser may return.
+
+    Team mode reattaches through the seat claim at any time; individual mode
+    keeps the player for DISCONNECT_GRACE_SEC before the sweeper retires them.
+    """
     pid = conn.player_id
     if not pid:
         return
@@ -2044,9 +2069,14 @@ def detach_player(conn):
         conn.player_id = None
         player.conn = None
         player.online = False
+        player.offline_since = time.monotonic()
         player.state = "offline"
-    log_event("info", f"💤 {player.name} disconnects — the land stays",
-              color=player.color)
+    if MODE == "team":
+        log_event("info", f"💤 {player.name} disconnects — the land stays",
+                  color=player.color)
+    else:
+        log_event("info", f"💤 {player.name} disconnects — the land stays "
+                          f"for {DISCONNECT_GRACE_SEC} s", color=player.color)
     broadcast(build_state())
 
 
@@ -2569,6 +2599,7 @@ def join_player(conn, raw_name):
     with state_lock:
         pid = str(uuid.uuid4())
         p = Player(pid, name, pick_color(), conn)
+        p.claim_token = secrets.token_hex(16)
         players[pid] = p
         with store.transaction() as db:
             record_participant(db, p)
@@ -2594,14 +2625,17 @@ def join_player(conn, raw_name):
     return p
 
 
-def remove_player(conn):
-    pid = conn.player_id
-    if not pid:
-        return
+def retire_player(pid, only_if_offline=False):
+    """Free a departed player's land and drop them from play.
+
+    The admin kick retires immediately; the grace sweeper retires only a player
+    who is still offline, so a reclaim that arrives mid-sweep is never cut off.
+    """
     with state_lock:
-        p = players.pop(pid, None)
-        if p is None:
-            return
+        p = players.get(pid)
+        if p is None or (only_if_offline and p.online):
+            return None
+        players.pop(pid, None)
         withdraw_orders(p)
         # Battles aimed at a defender who left keep running against the land itself.
         for battle in list(BATTLES.values()):
@@ -2610,9 +2644,29 @@ def remove_player(conn):
         for root in REGIONS:
             if tiles[root] == pid:
                 set_owner(root, None)
-    log_event("info", f"👋 {p.name} retreats from the battlefield", color=p.color)
+        if p.conn is not None:
+            p.conn.player_id = None
     broadcast({"type": "notice", "message": f"{p.name} left."})
     broadcast(build_state())
+    return p
+
+
+def expire_offline_players():
+    """Individual mode: retire players who did not reconnect within the grace."""
+    while True:
+        time.sleep(5)
+        if MODE == "team":
+            continue
+        now = time.monotonic()
+        with state_lock:
+            due = [p for p in players.values()
+                   if not p.online and p.offline_since is not None
+                   and now - p.offline_since >= DISCONNECT_GRACE_SEC]
+        for p in due:
+            departed = retire_player(p.id, only_if_offline=True)
+            if departed is not None:
+                log_event("info", f"⏳ {departed.name} did not return — "
+                                  f"the land is free again", color=departed.color)
 
 
 # ============================== WebSocket ==============================
@@ -3309,13 +3363,14 @@ class Handler(BaseHTTPRequestHandler):
                     players.pop(pid, None)
                 broadcast(build_state())
             return self.send_json(200, {"ok": True})
-        try:
-            p.conn.send_json({"type": "notice",
-                              "message": "You were removed by admin."})
-            p.conn._send_frame(b"", OP_CLOSE)
-        except Exception:
-            pass
-        remove_player(p.conn)
+        if p.conn is not None:
+            try:
+                p.conn.send_json({"type": "notice",
+                                  "message": "You were removed by admin."})
+                p.conn._send_frame(b"", OP_CLOSE)
+            except Exception:
+                pass
+        retire_player(pid)
         return self.send_json(200, {"ok": True})
 
     def admin_reset_streak(self):
@@ -3542,10 +3597,7 @@ class Handler(BaseHTTPRequestHandler):
                 lobby_connections.discard(conn)
                 ws_connections.discard(conn)
             conn.mark_closed()
-            if MODE == "team":
-                detach_player(conn)
-            else:
-                remove_player(conn)
+            detach_player(conn)
 
 
 # ============================== boot ==============================
@@ -3559,6 +3611,7 @@ def main():
     refresh_bank()
     server.daemon_threads = True
     threading.Thread(target=ping_clients, daemon=True).start()
+    threading.Thread(target=expire_offline_players, daemon=True).start()
     print(f"ANNEX.cs: http://localhost:{PORT}")
     print(f"Map: {SHAPE} {GRID_W}x{GRID_H} ({playable} playable cells, {len(REGIONS)} territories, "
           f"{len(COMPONENTS) - 1} islands, {len(SEA_LINKS)} ferry routes)")

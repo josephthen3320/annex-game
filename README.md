@@ -210,7 +210,9 @@ number of empty cells) are rejected with a message naming the offending question
 ### Individual vs team mode
 
 In **individual** mode students type any name and join instantly; each is their own faction with one
-starting territory crowned as a capital.
+starting territory crowned as a capital. A reload or a dropped connection reattaches the same player to
+the same land with a claim token the browser keeps, for up to `DISCONNECT_GRACE_SEC` (120 s by default);
+after that the player is retired and the land freed.
 
 In **team** mode the game master builds teams and the exact **seat names** students may take
 (at most 8 seats per team). A student picks a name, confirms it, and that browser holds the claim —
@@ -262,6 +264,7 @@ Everything is set through environment variables; the defaults suit a projected c
 | `CAPITAL_SUPPLY` | `2` | Supply for sacking a capital |
 | `WALL_SCORE` | `100` | Points per wall layer |
 | `DEFENSE_BONUS` | `1` | Supply for a successful defense |
+| `DISCONNECT_GRACE_SEC` | `120` | Seconds an individual player's land is held after a disconnect while the browser reconnects |
 | `QUESTIONS_FILE` | `questions.json` | Seed bank path |
 | `TERRITORIES_FILE` | `territories.json` | Territory name pool path |
 | `TEAMS_FILE` | `teams.json` | Team name pool path |

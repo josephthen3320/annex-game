@@ -36,11 +36,11 @@ A short review of the code as it is today, so the phases below make sense.
 
 **Observations and risks**
 
-1. **Individual-mode disconnects are destructive.** `remove_player()` frees every
-   tile the moment the socket closes, so a page reload or a WiFi blip erases a
-   student's empire mid-lesson. Team mode already solved this with claim tokens
-   and `detach_player()`; individual mode has no equivalent. *Highest-value fix
-   in the document.*
+1. **Individual-mode disconnects (resolved).** `remove_player()` used to free every tile the moment
+   the socket closed, so a page reload or a WiFi blip erased a student's empire mid-lesson. Every
+   join now mints a claim token and a dropped socket only starts a `DISCONNECT_GRACE_SEC` (120 s)
+   window, after which a sweeper retires the player and frees the land. A server restart still
+   loses the board (risk 3).
 2. **No automated tests.** Grading for seven formats, map generation invariants,
    `clean_map_settings` and the CSV guard are all untested. Verification so far
    is manual/browser passes plus a throwaway static checker.
@@ -69,17 +69,21 @@ A short review of the code as it is today, so the phases below make sense.
 Goal: make the existing game bulletproof. Almost none of this is visible to
 students, which is exactly why it comes first.
 
-### 1. Reconnection in individual mode — **M / high**
+### 1. Reconnection in individual mode — **M / high** — **done**
 Mint a claim token on every `join_player()` the way team mode does in
 `join_team_player()`, store it in `localStorage`, and reuse `reclaim_player()` on
 load. Extend `reclaim_player()` to accept individual players (it currently returns
 early when `MODE != "team"`). This alone removes the most common classroom
 disaster: refreshing the page.
 
-### 2. Disconnect grace period — **S–M / high**
+### 2. Disconnect grace period — **S–M / high** — **done**
 Instead of `remove_player()` immediately, mark the player offline and keep their
 land for 60–120 s, then reclaim or retire them. Team mode's `detach_player()`
 already shows the pattern. Pair with the item above.
+
+*Items 1 and 2 shipped together under `[Unreleased]` in `CHANGELOG.md`: claim tokens on join,
+`DISCONNECT_GRACE_SEC` (120 s) and a sweeper that retires expired players; verified with 13
+scripted WebSocket checks.*
 
 ### 3. Commit the client checker as `tools/check_clients.py` — **S / medium**
 The ad-hoc checker used during development (HTML tag balance, CSS brace depth,
@@ -258,7 +262,7 @@ unless the project explicitly changes course:
 
 If only a weekend is available:
 
-1. Phase 1.1 + 1.2 — individual-mode reconnection and grace period.
+1. ~~Phase 1.1 + 1.2~~ — done: individual-mode reconnection and the grace period.
 2. Phase 1.3 — commit the client checker.
 3. Phase 2.4 — student recap (the highest visible payoff per line of code).
 

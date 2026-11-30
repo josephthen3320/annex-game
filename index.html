@@ -808,6 +808,17 @@
   function lastClaimSeat() {
     try { return localStorage.getItem(CLAIM_LAST) || ''; } catch (_) { return ''; }
   }
+  /* Individual mode keeps one identity per browser, not one per seat. */
+  const SOLO_KEY = 'annex.claim.solo';
+  function soloToken() {
+    try { return localStorage.getItem(SOLO_KEY) || ''; } catch (_) { return ''; }
+  }
+  function storeSoloToken(token) {
+    try { localStorage.setItem(SOLO_KEY, token); } catch (_) {}
+  }
+  function forgetSoloToken() {
+    try { localStorage.removeItem(SOLO_KEY); } catch (_) {}
+  }
 
   /* ---------------- websocket ---------------- */
   function connect() {
@@ -905,7 +916,7 @@
         setGeography(msg);
         setHistory(msg.history);
         buildGrid();
-        if (mode === 'team' && !joined) maybeReclaim();
+        if (!joined) maybeReclaim();
         break;
 
       case 'newMap':
@@ -934,6 +945,7 @@
         setMode(msg.mode || mode);
         applyRoster(msg);
         if (msg.you.seat && msg.you.claimToken) storeToken(msg.you.seat, msg.you.claimToken);
+        else if (!msg.you.seat && msg.you.claimToken) storeSoloToken(msg.you.claimToken);
         pendingReclaim = false;
         reservedSeat = null;
         $('#confirmBox').hidden = true;
@@ -1012,9 +1024,14 @@
       case 'error':
         if (pendingReclaim) {
           pendingReclaim = false;
-          if (/no longer claimed/i.test(msg.message || '')) {
-            const seatId = lastClaimSeat();
-            if (seatId) forgetToken(seatId);
+          if (mode === 'team') {
+            if (/no longer claimed/i.test(msg.message || '')) {
+              const seatId = lastClaimSeat();
+              if (seatId) forgetToken(seatId);
+            }
+          } else if (msg.code === 'claimExpired') {
+            // The grace window closed: this browser joins as someone new.
+            forgetSoloToken();
           }
         }
         if (pending) resetPanel();
@@ -1086,9 +1103,10 @@
   }
 
   function maybeReclaim() {
-    // Reattach the seat this browser claimed, unless someone else is on it.
-    const seatId = lastClaimSeat();
-    const token = seatId ? storedToken(seatId) : '';
+    // Reattach the identity this browser claimed, unless someone else is on it.
+    const token = mode === 'team'
+      ? (lastClaimSeat() ? storedToken(lastClaimSeat()) : '')
+      : soloToken();
     if (!token) return;
     pendingReclaim = true;
     send({type: 'reclaim', token});
@@ -1580,6 +1598,7 @@
     return players.map(p => ({
       key: p.id, name: p.name, color: p.color, score: p.score,
       objectives: p.objectives || 0, streak: p.streak, team: false,
+      online: p.online !== false,
     }));
   }
 
@@ -1613,7 +1632,8 @@
       (item.key === meKey ? ' me' : '') + (item.team ? ' team' : '');
     const members = item.team ? players.filter(p => p.team === item.key) : [];
     row.title = '#' + rank + ' ' + item.name + ' · ' + fmt(item.score) + ' points' +
-      (item.team ? ' · ' + (members.length ? members.map(p => p.name).join(', ') : 'no members') : '');
+      (item.team ? ' · ' + (members.length ? members.map(p => p.name).join(', ') : 'no members')
+                 : (item.online === false ? ' · offline' : ''));
     const place = document.createElement('span');
     place.className = 'rank';
     place.textContent = '#' + rank;
@@ -1627,7 +1647,7 @@
     streak.className = 'streak';
     streak.textContent = item.team
       ? (item.members ? '👥' + item.online + '/' + item.members : '')
-      : (item.streak >= 2 ? `🔥${item.streak}` : '');
+      : (item.online === false ? '💤' : item.streak >= 2 ? `🔥${item.streak}` : '');
     const score = document.createElement('span');
     score.className = 'score';
     score.textContent = fmt(item.score);

@@ -46,7 +46,22 @@ experience is trustworthy.
 
 ## [Unreleased]
 
-_Nothing yet._
+### Added
+
+- **Individual-mode reconnection** — every join mints a claim token that the browser remembers, so a
+  reload or a dropped socket puts the same student back on the same land; a second device is refused
+  with the message team mode already uses.
+- `DISCONNECT_GRACE_SEC` (default 120) — how long an individual player's land is held while they are
+  offline before the player is retired and the land freed.
+
+### Changed
+
+- An individual disconnect no longer frees every tile immediately: the player is marked offline, keeps
+  their land for the grace window, and shows as offline (💤) in the standings until they return.
+
+### Fixed
+
+- Kicking an offline player no longer fails on a missing connection.
 
 ## [0.4.0] — 2026-11-29
 
