@@ -25,8 +25,8 @@ Rules that keep the numbers meaningful:
   move them under a new heading with a date only when the build is worth deploying.
 - **Tag the shipped commit** so the number points at real code: `git tag -a v0.4.0 -m "0.4.0"`. The
   number and the tag must agree, and an entry's date is the date of the shipped commit — a tag created a
-  day later is still the same release. `v0.4.0` is tagged; 0.1.0–0.3.1 are not, and can be tagged later if
-  the history is worth replaying.
+  day later is still the same release. `v0.4.0` and `v0.5.0` are tagged; 0.1.0–0.3.1 are not, and can be
+  tagged later if the history is worth replaying.
 - **A released version is immutable.** A mistake in an entry is corrected in the next release's entry, not
   by rewriting history.
 - **Describe what changes for a teacher or student first.** Mention internals only when they change how the
@@ -44,7 +44,11 @@ experience is trustworthy.
 
 ---
 
-## [Unreleased]
+## [0.5.0] — 2026-11-30
+
+Reconnection, a disconnect grace period, a student recap, and a test suite that now ends with a
+connection watchdog and an end-to-end round over the real server. (`5758b85`, `c7db0ac`, `03c2be8`,
+`db11f26`, `d07743f`)
 
 ### Added
 
