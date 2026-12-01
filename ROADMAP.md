@@ -138,11 +138,23 @@ upgrade and every `/api/admin/*` route, unit tests in `tests/test_security.py` a
 scenarios (mismatched `Origin` → 403, join flood → "Slow down"). Phase 1 is complete apart from
 the optional snapshot (item 7).*
 
-### 7. Optional: session snapshot and resume — **L / medium**
+### 7. Optional: session snapshot and resume — **L / medium** — **deferred**
 Persist a minimal board snapshot (owners, walls, capitals, phase, game id) to
 SQLite every few seconds and on every capture; offer "Resume last session" at
 boot. Conflicts with the documented "in-memory" simplicity, so treat it as a
 decision, not a default.
+
+*Decision (2026-12-01): deferred.* The record already survives a crash —
+`participants` and `attempts` are written per settlement — so a restart costs
+the board and a couple of minutes of re-joining, not the lesson's marks. The job
+is also bigger than 12 h. `configure_map()` generates the mask from a throwaway
+seed, so the geometry and names must be stored rather than re-derived; a
+"Resume" button loses a race against clients that reclaim on connect and forget
+their token on `claimExpired`, so resume must run at boot before
+`serve_forever()`; battles cannot be restored and must be interrupted; and every
+later board mutation would have to join the serializer, where a forgotten field
+corrupts a resumed board silently. Revisit when a real lesson loses a board, or
+before a term-wide rollout; re-estimated at 14–16 h.
 
 ---
 
@@ -287,7 +299,8 @@ unless the project explicitly changes course:
 - **No TLS on the classroom LAN.** The admin token stays in a fragment link.
 - **Hand-rolled WebSocket.** Fine for one classroom; a real ASGI server would be a
   different project.
-- **Live state in memory.** Snapshots are an opt-in decision, not a default.
+- **Live state in memory.** Snapshots are an opt-in decision, not a default;
+  item 7 records the current decision (deferred, with its triggers).
 
 ---
 
@@ -308,11 +321,11 @@ item starts.
 - 1.6b — per-socket rate limits and the `Origin` gate (0.6.0) — Phase 1 complete.
 - 2.4 — socket-scoped student recap.
 
-### Phase 1 — reliability (12 hours, optional snapshot only)
+### Phase 1 — reliability — complete, except the deferred snapshot
 
 | Item | Hours |
 | --- | --- |
-| 7. Session snapshot and resume (optional; decide before building) | 12 |
+| 7. Session snapshot and resume — deferred 2026-12-01, triggers in the item | 14–16 |
 
 ### Phase 2 — classroom workflow (19 hours)
 
@@ -354,7 +367,8 @@ the end of Phase 4; take one when a lesson leaves an hour spare.
 
 ### Order of attack
 
-Roughly 98 hours are open: twelve working days, or a term of Friday
+Roughly 100 hours are open — 86 in Phases 2–4 and the quick wins, plus the
+deferred snapshot at 14–16: twelve working days, or a term of Friday
 afternoons at this size.
 
 Connections and tests before gameplay: a classroom loses more lessons to a
