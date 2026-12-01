@@ -25,7 +25,7 @@ Rules that keep the numbers meaningful:
   move them under a new heading with a date only when the build is worth deploying.
 - **Tag the shipped commit** so the number points at real code: `git tag -a v0.4.0 -m "0.4.0"`. The
   number and the tag must agree, and an entry's date is the date of the shipped commit — a tag created a
-  day later is still the same release. `v0.4.0` and `v0.5.0` are tagged; 0.1.0–0.3.1 are not, and can be
+  day later is still the same release. `v0.4.0`–`v0.7.0` are tagged; 0.1.0–0.3.1 are not, and can be
   tagged later if the history is worth replaying.
 - **A released version is immutable.** A mistake in an entry is corrected in the next release's entry, not
   by rewriting history.
@@ -35,7 +35,7 @@ Rules that keep the numbers meaningful:
   of the app version. Any release that alters the schema bumps it, adds one `migrate()` step, and says so
   in its entry — every teacher keeps `annex.sqlite3` across upgrades, so schema bumps deserve a sentence.
 - **Pre-releases** may carry a suffix when a build is tried in a real lesson before it becomes the release:
-  `v0.5.0-rc.1`. A pre-release is not the release; renumber nothing, just drop the suffix.
+  `v0.8.0-rc.1`. A pre-release is not the release; renumber nothing, just drop the suffix.
 - **1.0.0 criterion:** a full term of lessons without data loss, which roughly means the reliability work in
   ROADMAP Phase 1 is done. Until then, treat each 0.x as a trial.
 

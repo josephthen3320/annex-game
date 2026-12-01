@@ -84,7 +84,7 @@ Instead of `remove_player()` immediately, mark the player offline and keep their
 land for 60–120 s, then reclaim or retire them. Team mode's `detach_player()`
 already shows the pattern. Pair with the item above.
 
-*Items 1 and 2 shipped together under `[Unreleased]` in `CHANGELOG.md`: claim tokens on join,
+*Items 1 and 2 shipped together in 0.5.0: claim tokens on join,
 `DISCONNECT_GRACE_SEC` (120 s) and a sweeper that retires expired players; verified with 13
 scripted WebSocket checks.*
 
@@ -102,7 +102,7 @@ Add it under `tools/` with a one-line usage note in the README.
 - `clean_map_settings()` bounds and `validate_questions()` rejections;
 - `csv_bytes()` formula-escaping.
 
-*Shipped under `[Unreleased]`: `tests/test_grading.py` and `tests/test_map.py`, run with
+*Shipped in 0.5.0: `tests/test_grading.py` and `tests/test_map.py`, run with
 `python -m unittest`; the map recipe is pinned in `tests/__init__.py`, so a failure reproduces from
 its message alone.*
 
@@ -112,7 +112,7 @@ stdlib WebSocket client (reuse the frame code), start the game through the admin
 API, issue an order and assert the state. This is the test that would have caught
 every join/claim regression so far.
 
-*Shipped under `[Unreleased]`: `tests/test_smoke.py` spawns `server.py` on a free port with a temp
+*Shipped in 0.5.0: `tests/test_smoke.py` spawns `server.py` on a free port with a temp
 database and a three-question bank, then runs the join → admin start → order → answer → capture round
 and checks the capture reaches the other student too. Reading reuses `server.recv_frame()` and
 `WS_GUID`, so the frame parser under test is the one that serves the classroom; the client-side
@@ -135,7 +135,8 @@ client in the smoke test; each eviction is written to the admin event log.*
 
 *Shipped in 0.6.0: `RateLimiter` with one bucket per socket and action, `cross_origin()` on the
 upgrade and every `/api/admin/*` route, unit tests in `tests/test_security.py` and two smoke
-scenarios (mismatched `Origin` → 403, join flood → "Slow down"). Phase 1 is complete.*
+scenarios (mismatched `Origin` → 403, join flood → "Slow down"). Phase 1 is complete apart from
+the optional snapshot (item 7).*
 
 ### 7. Optional: session snapshot and resume — **L / medium**
 Persist a minimal board snapshot (owners, walls, capitals, phase, game id) to
@@ -171,7 +172,7 @@ it needs a player-scoped payload. Shipped without a new HTTP route: the client
 asks over its existing socket and the server answers only once the session has
 stopped, so answers cannot leak mid-lesson.
 
-*Shipped under `[Unreleased]` in `CHANGELOG.md`: `Classroom.player_recap()` plus a
+*Shipped in 0.5.0: `Classroom.player_recap()` plus a
 `recap` WebSocket message, rendered in the final standings panel; verified with 8
 scripted checks (refused in the lobby and while running, aggregates, spectator
 refusal).*
@@ -353,7 +354,7 @@ the end of Phase 4; take one when a lesson leaves an hour spare.
 
 ### Order of attack
 
-Roughly 95 hours are open: twelve working days, or a term of Friday
+Roughly 98 hours are open: twelve working days, or a term of Friday
 afternoons at this size.
 
 Connections and tests before gameplay: a classroom loses more lessons to a
